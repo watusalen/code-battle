@@ -1,0 +1,94 @@
+<title>Robôs do Code Battle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap">
+<style>
+/* Layout: texto de pesquisa no topo, depois grade de cards (robô grande em 3 cores + tamanho real na arena) */
+:root{--ink:#1d2433;--bg:#fffdf7;--sun:#ffcf33;--muted:#5b6475;--soft:#f6f1e1;--link:#1f5fe0;--display:'Fredoka',system-ui,sans-serif;--body:'Nunito',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);margin:0;padding-block:28px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1180px;margin:0 auto}
+h1{font-family:var(--display);font-weight:600;font-size:2rem;margin:0 0 6px}
+h2{font-family:var(--display);font-weight:500;font-size:1.15rem;margin:0 0 8px}
+p.lead{margin:0 0 20px;color:var(--muted);max-width:64ch;line-height:1.5}
+.research{background:#fff;border:2.5px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:14px 16px;margin-bottom:24px}
+.research ul{margin:0;padding-left:20px;display:grid;gap:5px;line-height:1.45}
+.research a{color:var(--link)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:22px}
+.card{background:#fff;border:2.5px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.head{display:flex;align-items:center;gap:10px}
+.letter{font-family:var(--display);font-weight:600;font-size:1.2rem;width:34px;height:34px;border-radius:50%;background:var(--sun);border:2.5px solid var(--ink);display:grid;place-items:center}
+.name{font-family:var(--display);font-weight:500;font-size:1.2rem}
+.note{color:var(--muted);font-size:.9rem;margin:0}
+canvas{width:100%;height:auto;display:block;border-radius:6px;background:var(--soft)}
+</style>
+<main>
+<h1>Robôs do Code Battle</h1>
+<p class="lead">Refiz os seis robôs depois de pesquisar. Cada card mostra o robô grande em três cores e, embaixo, em tamanho real na arena Laboratório. O corpo e a torre agora giram separados: o corpo aponta para onde anda e a torre aponta para onde atira. Me diga a letra.</p>
+<section class="research">
+<h2>O que a pesquisa indicou e como apliquei</h2>
+<ul>
+<li>Silhueta limpa e fácil de ler em tamanho pequeno, com poucos detalhes e uma peça que dá identidade à forma. Cada robô tem uma silhueta própria. Fonte: <a href="https://gamedeveloper.com/design/robots-need-prototyping-too" target="_blank" rel="noopener">Game Developer</a>.</li>
+<li>Contorno escuro, cores chapadas e sombreado em 3 ou 4 tons, sem degradê. Uso contorno de tinta, cor base, sombra e brilho. Fonte: <a href="https://www.summerengine.com/asset-store/cartoon-tank-8-direction-sprite-sheet-11efa0c6" target="_blank" rel="noopener">exemplos de sprites de tanque cartoon</a>.</li>
+<li>Corpo e torre em camadas separadas, para a torre girar sozinha. É o padrão de <a href="https://opengameart.org/content/top-down-robot" target="_blank" rel="noopener">robôs top-down com partes separadas</a>.</li>
+<li>Círculos passam simpatia, quadrados passam força, e misturar os dois funciona: corpo quadrado com cabeça redonda. Paleta curta, com uma cor dominante, preto nos detalhes e um acento. Fonte: <a href="https://design.tutsplus.com/articles/the-elements-of-cute-character-design--vector-3533" target="_blank" rel="noopener">Tuts+, elementos de personagem fofo</a>.</li>
+</ul>
+</section>
+<div class="grid" id="grid"></div>
+</main>
+<script>
+const INK='#1d2433',TAU=Math.PI*2,ACCENT='#ffcf33';
+const COLORS=['#1f5fe0','#d93338','#1fb58f'];
+function shade(c,k){const n=parseInt(c.slice(1),16);const f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return`rgb(${f(n>>16)},${f((n>>8)&255)},${f(n&255)})`}
+// Peça com 4 tons: cor base, sombra embaixo, brilho em cima e contorno de tinta.
+function cel(c,path,col,lw=3){c.save();path();c.fillStyle=col;c.fill();c.clip();
+c.fillStyle=shade(col,.74);c.fillRect(-60,4,120,60);c.fillStyle=shade(col,1.3);c.fillRect(-60,-60,120,52);c.fillStyle=col;c.fillRect(-60,-8,120,12);c.restore();
+path();c.strokeStyle=INK;c.lineWidth=lw;c.lineJoin='round';c.stroke()}
+const circle=(x,y,r)=>()=>{const c=ctx;c.beginPath();c.arc(x,y,r,0,TAU)};
+const box=(x,y,w,h,r)=>()=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r)};
+let ctx;
+function barrel(c,len,w,cap=true){c.fillStyle=INK;c.beginPath();c.roundRect(2,-w/2-1.5,len+3,w+3,3);c.fill();c.fillStyle='#aab2c3';c.beginPath();c.roundRect(4,-w/2,len-1,w,2);c.fill();
+if(cap){c.fillStyle=INK;c.fillRect(len-3,-w/2-3,6,w+6)}}
+function eye(c,x,y,r){c.fillStyle='#fff';c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke();c.fillStyle=INK;c.beginPath();c.arc(x+r*.3,y,r*.5,0,TAU);c.fill()}
+// Cada estilo: hull (gira com o corpo) e turret (gira com o canhão), com o robô olhando para a direita.
+const STYLES=[
+['Bolota','Redondo e simpático. Cabeça grande, uma antena e um olho só.',{
+hull:(c,col)=>{cel(c,circle(0,0,17),col);c.fillStyle=INK;c.fillRect(-19,-3,5,6)},
+turret:(c,col)=>{barrel(c,15,7,false);cel(c,circle(0,0,11),shade(col,1.08),2.5);eye(c,3,0,5.5);c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(-6,-8);c.lineTo(-11,-14);c.stroke();c.fillStyle=ACCENT;c.beginPath();c.arc(-11.5,-14.5,3,0,TAU);c.fill();c.stroke()}}],
+['Tanque','Esteiras, casco e torre redonda com boca no canhão.',{
+hull:(c,col)=>{c.fillStyle=INK;for(const y of[-21,11]){c.beginPath();c.roundRect(-19,y,38,10,5);c.fill()}c.fillStyle='#55607a';for(let x=-13;x<=13;x+=7){c.fillRect(x-1,-19,2,6);c.fillRect(x-1,13,2,6)}cel(c,box(-16,-12,32,24,6),col)},
+turret:(c,col)=>{barrel(c,24,7);cel(c,circle(-1,0,10),shade(col,.92),2.5);c.fillStyle=ACCENT;c.beginPath();c.arc(-1,0,3.4,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke()}}],
+['Mecha','Corpo quadrado e forte, cabeça redonda com visor.',{
+hull:(c,col)=>{c.fillStyle=INK;c.beginPath();c.roundRect(-14,-24,16,10,4);c.roundRect(-14,14,16,10,4);c.fill();cel(c,box(-18,-15,36,30,8),col);
+c.fillStyle=ACCENT;c.fillRect(-14,-6,5,12);c.strokeStyle=INK;c.lineWidth=2;c.strokeRect(-14,-6,5,12)},
+turret:(c,col)=>{barrel(c,20,8);cel(c,circle(1,0,11),shade(col,1.1),2.5);c.fillStyle=INK;c.beginPath();c.roundRect(3,-7,9,14,4);c.fill();c.fillStyle='#8fe3ff';c.fillRect(5,-4,5,3);c.fillRect(5,1,5,3)}}],
+['Drone','Quatro hélices e uma cápsula central. Flutua.',{
+hull:(c,col,t)=>{c.fillStyle='rgba(29,36,51,.16)';c.beginPath();c.ellipse(2,22,16,5,0,0,TAU);c.fill();
+for(const[x,y]of[[-15,-16],[-15,16],[11,-17],[11,17]]){c.strokeStyle=INK;c.lineWidth=4;c.beginPath();c.moveTo(0,0);c.lineTo(x,y);c.stroke();
+c.fillStyle='rgba(150,160,180,.55)';c.beginPath();c.ellipse(x,y,10,3.5+Math.abs(Math.sin(t*3+x))*2.5,t*2,0,TAU);c.fill();c.fillStyle=INK;c.beginPath();c.arc(x,y,2.6,0,TAU);c.fill()}
+cel(c,circle(0,0,12),col)},
+turret:(c,col)=>{barrel(c,15,6,false);cel(c,circle(2,0,7),'#ffffff',2.5);c.fillStyle=INK;c.beginPath();c.arc(4,0,3,0,TAU);c.fill();c.fillStyle=ACCENT;c.fillRect(-7,-2,4,4)}}],
+['Aranha','Seis pernas que mexem e abdômen redondo.',{
+hull:(c,col,t)=>{c.strokeStyle=INK;c.lineWidth=4;c.lineCap='round';c.lineJoin='round';
+for(let i=0;i<3;i++){const y=-9+i*9,sw=Math.sin(t*4+i*2)*3;for(const s of[-1,1]){c.beginPath();c.moveTo(-3,y*.5);c.lineTo(-7+sw,s*(18+i*2));c.lineTo(-12+sw,s*(26+i*2)*.9);c.stroke()}}
+cel(c,()=>{c.beginPath();c.ellipse(-4,0,15,13,0,0,TAU)},col);c.fillStyle=ACCENT;c.beginPath();c.arc(-9,0,3.6,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke()},
+turret:(c,col)=>{barrel(c,17,6,false);cel(c,circle(5,0,8),shade(col,1.1),2.5);eye(c,8,-3.5,3.3);eye(c,8,3.5,3.3)}}],
+['Retrô','Peças de blocos, como um videogame antigo.',{
+hull:(c,col)=>{c.fillStyle=INK;c.fillRect(-20,-20,40,40);c.fillStyle=col;c.fillRect(-17,-17,34,34);c.fillStyle=shade(col,1.3);c.fillRect(-17,-17,34,5);c.fillRect(-17,-17,5,34);c.fillStyle=shade(col,.72);c.fillRect(-17,12,34,5);c.fillRect(12,-17,5,34);
+c.fillStyle=INK;for(const[x,y]of[[-17,-17],[11,-17],[-17,11],[11,11]])c.fillRect(x,y,6,6)},
+turret:(c,col)=>{c.fillStyle=INK;c.fillRect(2,-6,26,12);c.fillStyle='#aab2c3';c.fillRect(4,-4,22,8);c.fillStyle=INK;c.fillRect(-11,-11,22,22);c.fillStyle=shade(col,1.15);c.fillRect(-9,-9,18,18);c.fillStyle='#fff';c.fillRect(0,-6,7,5);c.fillRect(0,1,7,5);c.fillStyle=INK;c.fillRect(4,-5,3,3);c.fillRect(4,2,3,3);c.fillStyle=ACCENT;c.fillRect(-8,-2,4,4)}}]];
+function lab(c,W,H){c.fillStyle='#fffbf0';c.fillRect(0,0,W,H);c.fillStyle='#f8f0da';for(let r=0;r*60<H;r++)for(let q=0;q*60<W;q++)if((r+q)%2)c.fillRect(q*60,r*60,60,60)}
+function bar(c,x,y,hp){c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=2.5;c.fillRect(x-20,y,40,8);c.fillStyle=hp>.6?'#1fb58f':hp>.35?'#ffcf33':'#ff5a5f';c.fillRect(x-20,y,40*hp,8);c.strokeRect(x-20,y,40,8)}
+function put(c,s,col,x,y,heading,gunAngle,sc,t){c.save();c.translate(x,y);c.fillStyle='rgba(29,36,51,.18)';c.beginPath();c.ellipse(0,18*sc,18*sc,7*sc,0,0,TAU);c.fill();
+c.scale(sc,sc);c.save();c.rotate(heading);s.hull(c,col,t);c.restore();c.rotate(gunAngle);s.turret(c,col,t);c.restore()}
+const grid=document.getElementById('grid');
+function paint(){grid.innerHTML='';STYLES.forEach(([name,note,s],i)=>{const card=document.createElement('div');card.className='card';
+card.innerHTML=`<div class="head"><span class="letter">${'ABCDEF'[i]}</span><span class="name">${name}</span></div><p class="note">${note}</p><canvas role="img" aria-label="Robô ${name}" width="1020" height="640"></canvas>`;
+grid.appendChild(card);const c=card.querySelector('canvas').getContext('2d');ctx=c;lab(c,1020,640);
+const heads=[-.1,.5,2.4],guns=[-.1,-.6,3.3];
+COLORS.forEach((col,k)=>put(c,s,col,170+k*340,170,heads[k],guns[k],3.4,1+k*.7));
+c.strokeStyle='rgba(29,36,51,.15)';c.lineWidth=2;c.setLineDash([8,8]);c.beginPath();c.moveTo(0,340);c.lineTo(1020,340);c.stroke();c.setLineDash([]);
+COLORS.forEach((col,k)=>{const x=170+k*340;put(c,s,col,x,470,[.2,2.6,-1.2][k],[.2,2.1,-.6][k],2,2+k);bar(c,x,470+46,[.9,.5,.25][k])});
+c.fillStyle='#d93338';c.font='700 30px Fredoka,sans-serif';c.textAlign='center';c.strokeStyle='#fff';c.lineWidth=6;c.strokeText('-12',510,400);c.fillText('-12',510,400)})}
+paint();
+if(document.fonts&&document.fonts.load)document.fonts.load('700 18px Fredoka').then(paint,()=>{});
+</script>

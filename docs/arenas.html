@@ -1,0 +1,73 @@
+<title>Arenas do Code Battle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700&display=swap">
+<style>
+/* Layout: grade de cards 3x2 (1 coluna no celular); cada card = canvas quadrado da arena + letra + nome */
+:root{--ink:#1d2433;--bg:#fffdf7;--sun:#ffcf33;--coral:#d93338;--blue:#1f5fe0;--muted:#5b6475;--soft:#f6f1e1;
+--display:'Fredoka',system-ui,sans-serif;--body:'Nunito',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);margin:0;padding-block:28px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1180px;margin:0 auto}
+h1{font-family:var(--display);font-weight:600;font-size:2rem;margin:0 0 6px;text-wrap:balance}
+p.lead{margin:0 0 24px;color:var(--muted);max-width:62ch;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:22px}
+.card{background:#fff;border:2.5px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.head{display:flex;align-items:center;gap:10px}
+.letter{font-family:var(--display);font-weight:600;font-size:1.2rem;width:34px;height:34px;border-radius:50%;background:var(--sun);border:2.5px solid var(--ink);display:grid;place-items:center}
+.name{font-family:var(--display);font-weight:500;font-size:1.2rem}
+canvas{width:100%;height:auto;aspect-ratio:1;display:block;border-radius:6px;background:var(--soft)}
+</style>
+<main>
+<h1>Arenas do Code Battle</h1>
+<p class="lead">Seis opções de arena, todas quadradas, com o centro em (0, 0) e sem texto de coordenadas. Os robôs, tiros e a faixa de perigo perto das paredes aparecem em cada uma para você ver a legibilidade. Me diga a letra da que você escolher.</p>
+<div class="grid" id="grid"></div>
+</main>
+<script>
+const SIZE=720,H=SIZE/2,R=18,INK='#1d2433';
+let seed=7;function rnd(){seed=(seed+0x6d2b79f5)>>>0;let m=seed;m=Math.imul(m^(m>>>15),m|1);m^=m+Math.imul(m^(m>>>7),m|61);return((m^(m>>>14))>>>0)/4294967296}
+function wall(c){c.strokeStyle=INK;c.lineWidth=6;c.strokeRect(-H,-H,SIZE,SIZE)}
+function tape(c){c.save();c.beginPath();c.rect(-H,-H,SIZE,SIZE);c.rect(-H+R,-H+R,SIZE-2*R,SIZE-2*R);c.clip('evenodd');
+c.fillStyle='rgba(255,207,51,.55)';c.fillRect(-H,-H,SIZE,SIZE);c.strokeStyle='rgba(29,36,51,.25)';c.lineWidth=5;c.beginPath();
+for(let o=-SIZE;o<SIZE;o+=18){c.moveTo(-H+o,-H);c.lineTo(-H+o+SIZE,H)}c.stroke();c.restore()}
+function checker(c,t,a,b){c.fillStyle=a;c.fillRect(-H,-H,SIZE,SIZE);c.fillStyle=b;const n=Math.ceil(SIZE/t);
+for(let r=0;r<n;r++)for(let q=0;q<n;q++)if((r+q)%2)c.fillRect(-H+q*t,-H+r*t,t,t)}
+function ring(c,r,col,w,d=[]){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(d);c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();c.setLineDash([])}
+function lines(c,step,col,w){c.strokeStyle=col;c.lineWidth=w;c.beginPath();for(let o=0;o<H;o+=step)for(const a of[o,-o]){c.moveTo(a,-H);c.lineTo(a,H);c.moveTo(-H,a);c.lineTo(H,a)}c.stroke()}
+function cloud(c,x,y,s){c.beginPath();for(const[dx,dy,r]of[[-30,6,22],[-8,-6,28],[20,0,24],[40,8,16],[0,14,22]]){c.moveTo(x+(dx+r)*s,y+dy*s);c.arc(x+dx*s,y+dy*s,r*s,0,7)}c.fill()}
+const THEMES=[
+['Laboratório',c=>{checker(c,60,'#fffbf0','#f8f0da');ring(c,46,'rgba(29,36,51,.12)',3,[10,8]);tape(c);wall(c)}],
+['Caderno',c=>{c.fillStyle='#fffefb';c.fillRect(-H,-H,SIZE,SIZE);lines(c,20,'rgba(47,123,255,.11)',1);lines(c,100,'rgba(47,123,255,.28)',1.5);
+c.strokeStyle='rgba(217,51,56,.35)';c.lineWidth=2;c.beginPath();c.moveTo(-H+56,-H);c.lineTo(-H+56,H);c.stroke();wall(c)}],
+['Gramado',c=>{for(let i=0;i*60<SIZE;i++){c.fillStyle=i%2?'#8ccf86':'#9ad894';c.fillRect(-H,-H+i*60,SIZE,60)}
+c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=4;c.strokeRect(-H+22,-H+22,SIZE-44,SIZE-44);c.beginPath();c.moveTo(-H+22,0);c.lineTo(H-22,0);c.stroke();ring(c,64,'rgba(255,255,255,.9)',4);wall(c)}],
+['Areia',c=>{c.fillStyle='#f3e4ba';c.fillRect(-H,-H,SIZE,SIZE);seed=7;
+for(let i=0;i<260;i++){c.fillStyle=i%3?'#e3d09b':'#cdb985';c.beginPath();c.arc((rnd()*2-1)*H,(rnd()*2-1)*H,1.5+rnd()*3,0,7);c.fill()}
+for(let i=0;i<9;i++){const x=(rnd()*2-1)*(H-60),y=(rnd()*2-1)*(H-60);c.fillStyle='#b9a77c';c.strokeStyle='rgba(29,36,51,.5)';c.lineWidth=2;c.beginPath();c.ellipse(x,y,11+rnd()*7,8+rnd()*4,rnd()*3,0,7);c.fill();c.stroke()}
+c.strokeStyle='rgba(29,36,51,.35)';c.lineWidth=3;c.setLineDash([12,9]);c.strokeRect(-H+R,-H+R,SIZE-2*R,SIZE-2*R);c.setLineDash([]);wall(c)}],
+['Hangar',c=>{c.fillStyle='#e4e8ef';c.fillRect(-H,-H,SIZE,SIZE);const p=120,n=6;
+for(let r=0;r<n;r++)for(let q=0;q<n;q++){const x=-H+q*p,y=-H+r*p;c.fillStyle=(r+q)%2?'#dfe4ec':'#e9edf3';c.fillRect(x,y,p,p);c.strokeStyle='rgba(29,36,51,.2)';c.lineWidth=2;c.strokeRect(x,y,p,p);
+c.fillStyle='#b4bccb';for(const[dx,dy]of[[10,10],[p-10,10],[10,p-10],[p-10,p-10]]){c.beginPath();c.arc(x+dx,y+dy,3,0,7);c.fill()}}
+ring(c,54,'rgba(29,36,51,.2)',4);tape(c);wall(c)}],
+['Céu',c=>{const g=c.createLinearGradient(0,-H,0,H);g.addColorStop(0,'#cfe8ff');g.addColorStop(1,'#f2f9ff');c.fillStyle=g;c.fillRect(-H,-H,SIZE,SIZE);
+c.fillStyle='rgba(255,255,255,.85)';for(const[x,y,s]of[[-.62,-.7,1.4],[.5,-.45,1.1],[-.2,-.05,.9],[.68,.35,1.5],[-.55,.55,1.2],[.05,.78,1]])cloud(c,x*H,y*H,s);
+c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=4;c.setLineDash([16,14]);c.strokeRect(-H+26,-H+26,SIZE-52,SIZE-52);c.setLineDash([]);wall(c)}]];
+const ROBOTS=[[-190,-120,40,'#1f5fe0',.9],[170,-150,200,'#d93338',.55],[-120,150,-30,'#1fb58f',.3],[200,130,150,'#6a45f0',1]];
+function robot(c,[x,y,a,col,hp]){c.save();c.translate(x,y);
+c.fillStyle='rgba(29,36,51,.18)';c.beginPath();c.ellipse(0,R-2,R,R*.45,0,0,7);c.fill();
+c.rotate(a*Math.PI/180);c.fillStyle=INK;c.fillRect(6,-5,R+8,10);c.fillStyle='#8b93a5';c.fillRect(8,-3,R+4,6);
+c.fillStyle=col;c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.arc(0,0,R,0,7);c.fill();c.stroke();
+c.fillStyle='#fff';c.beginPath();c.arc(5,-5,4.5,0,7);c.fill();c.beginPath();c.arc(5,5,4.5,0,7);c.fill();c.fillStyle=INK;c.beginPath();c.arc(6.5,-5,2,0,7);c.fill();c.beginPath();c.arc(6.5,5,2,0,7);c.fill();
+c.restore();
+c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=2.5;c.fillRect(x-20,y+R+8,40,8);c.fillStyle=hp>.6?'#1fb58f':hp>.35?'#ffcf33':'#ff5a5f';c.fillRect(x-20,y+R+8,40*hp,8);c.strokeRect(x-20,y+R+8,40,8)}
+function effects(c){c.save();for(const[x,y]of[[-120,-90],[130,-130],[-100,100]]){c.fillStyle='#ffb02e';c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.arc(x,y,5,0,7);c.fill();c.stroke()}
+c.strokeStyle='rgba(29,36,51,.22)';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-190,-120);c.lineTo(-60,-60);c.moveTo(200,130);c.lineTo(60,40);c.stroke();
+c.fillStyle='#d93338';c.font='700 18px Fredoka,sans-serif';c.textAlign='center';c.strokeStyle='#fff';c.lineWidth=4;c.strokeText('-12',170,-190);c.fillText('-12',170,-190);c.restore()}
+const grid=document.getElementById('grid');
+function paint(){grid.innerHTML='';THEMES.forEach(([name,draw],i)=>{const card=document.createElement('div');card.className='card';
+card.innerHTML=`<div class="head"><span class="letter">${'ABCDEF'[i]}</span><span class="name">${name}</span></div><canvas role="img" width="${SIZE*1.5}" height="${SIZE*1.5}" aria-label="Arena ${name}"></canvas>`;
+grid.appendChild(card);const c=card.querySelector('canvas').getContext('2d');c.setTransform(1.5,0,0,1.5,H*1.5,H*1.5);
+draw(c);effects(c);ROBOTS.forEach(r=>robot(c,r))})}
+paint();
+// Redesenha quando a fonte chegar, para o "-12" sair em Fredoka.
+if(document.fonts&&document.fonts.load)document.fonts.load('700 18px Fredoka').then(paint,()=>{});
+</script>
