@@ -6,6 +6,7 @@ import { describeError } from '../utils/describeError';
 import type { BrainTransport } from './protocol';
 import { RemoteRobot } from './RemoteRobot';
 import { launchWorkerTransport, RobotBrain } from './RobotBrain';
+import { explainSyntaxError } from './diagnostics';
 
 export type CompileResult = { readonly ok: true; readonly blueprint: RobotBlueprint } | { readonly ok: false; readonly errors: readonly string[] };
 
@@ -27,7 +28,7 @@ async function transpile(source: string): Promise<Transpiled> {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, removeComments: true },
   });
   const errors = (output.diagnostics ?? []).map((diagnostic) => {
-    const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, ' ');
+    const message = explainSyntaxError(diagnostic.code, ts.flattenDiagnosticMessageText(diagnostic.messageText, ' '));
     if (!diagnostic.file || diagnostic.start === undefined) return message;
     const { line } = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start);
     return `Linha ${line + 1}: ${message}`;

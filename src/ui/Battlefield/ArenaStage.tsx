@@ -30,6 +30,13 @@ const SURFACE_LABELS: Record<SimulationState, string> = {
   finished: 'Repetir a batalha',
 };
 
+/** The words under the big icon, so nobody has to guess what a click on the arena does. */
+const CENTER_LABELS: Partial<Record<SimulationState, string>> = {
+  idle: 'Iniciar batalha',
+  paused: 'Continuar',
+  finished: 'Repetir batalha',
+};
+
 function PlayIcon() {
   return (
     <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true">
@@ -95,8 +102,10 @@ export function ArenaStage({ state, hud, onPrimary, outcome, children }: ArenaSt
           <span className={`stage-icon stage-icon-${center.icon}`}>
             {state === 'finished' && outcome && <span className="stage-outcome">{outcome}</span>}
             <span className="stage-icon-disc">{center.icon === 'replay' ? <ReplayIcon /> : <PlayIcon />}</span>
+            <span className="stage-icon-label">{CENTER_LABELS[state]}</span>
           </span>
         )}
+        {state === 'running' && <span className="stage-hint">Clique na arena para pausar</span>}
       </div>
       {document.fullscreenEnabled !== false && (
       <button
