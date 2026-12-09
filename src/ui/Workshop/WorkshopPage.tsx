@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { BUILT_IN_ROBOTS } from '../../robots/RobotCatalog';
 import { findRepeatedNames, isRepeatedName, summarizeImport } from '../../workshop/importReport';
-import { ROBOT_TEMPLATE } from '../../workshop/robotTemplate';
+import { newRobotSource } from '../../workshop/robotTemplate';
 import { createZip } from '../../workshop/zip';
 import { SpritePreview } from '../shared/SpritePreview';
 import { CodeEditor } from './CodeEditor';
@@ -148,7 +148,7 @@ export function WorkshopPage({ workshop, selectedId, onSelect }: WorkshopPagePro
               </li>
             ))}
           </ul>
-          <button type="button" className="button blue wide" onClick={() => onSelect(workshop.addRobot(ROBOT_TEMPLATE))}>
+          <button type="button" className="button blue wide" onClick={() => onSelect(workshop.addRobot(newRobotSource(robots.map((robot) => robot.source))))}>
             + Novo robô
           </button>
           <button type="button" className="button wide" onClick={() => fileInputRef.current?.click()}>
