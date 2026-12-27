@@ -24,7 +24,7 @@ export function BattleControls({ snapshot, seed, onSpeed }: BattleControlsProps)
   return (
     <div className="panel dock">
       <div className="dock-stats">
-        <Stat label="Tempo" value={formatSeconds(tick).replace('.', ',')} />
+        <Stat label="Tempo" value={formatSeconds(tick)} />
         <Stat label="Turno" value={tick} />
         <Stat label="Vivos" value={`${alive}/${robots.length}`} />
         <Stat label="Seed" value={seed} title="Mesma seed e mesmos robôs: mesmas posições iniciais" />

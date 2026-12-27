@@ -2,6 +2,7 @@ import type { Battle, BattleEvent } from '../core/Battle';
 import type { Bullet } from '../core/Bullet';
 import type { Position } from '../core/Position';
 import { Robot } from '../core/Robot';
+import { formatDecimal } from '../utils/format';
 import { healthTone } from '../utils/health';
 import { toRadians } from '../utils/math';
 import { ParticleSystem } from './ParticleSystem';
@@ -73,7 +74,7 @@ export class BattlefieldRenderer {
         this.spawn('muzzle', event.position, colors.get(event.robotId));
       } else if (event.type === 'hit') {
         const color = colors.get(event.targetId) ?? FALLBACK_COLOR;
-        this.spawn('hit', event.position, colors.get(event.shooterId), `-${event.damage.toFixed(1)}`);
+        this.spawn('hit', event.position, colors.get(event.shooterId), `-${formatDecimal(event.damage, 1)}`);
         this.particles.emit({ position: event.position, color: SPARK_COLOR, count: 4, speed: 200, lifeMs: 260, size: 2.2 });
         this.particles.emit({ position: event.position, color, count: 6, speed: 150, lifeMs: 420, size: 3 });
       } else if (event.type === 'destroyed') {
