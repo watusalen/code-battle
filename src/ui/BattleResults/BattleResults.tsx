@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Battle } from '../../core/Battle';
 import { formatSeconds } from '../Battlefield/battleSession';
+import { formatDecimal } from '../../utils/format';
 import { SpritePreview } from '../shared/SpritePreview';
 import { accuracyOf, analyzeBattle, podiumOrder } from './analysis';
 
@@ -84,7 +85,7 @@ export function BattleResults({ battle, onClose }: BattleResultsProps) {
                   <span className="dot" style={{ background: entry.robot.getAppearance().color }} /> {entry.robot.getLabel()}
                 </td>
                 <td>{Math.ceil(entry.robot.getHealth())}</td>
-                <td>{entry.stats.damageDealt.toFixed(1)}</td>
+                <td>{formatDecimal(entry.stats.damageDealt, 1)}</td>
                 <td>{entry.stats.shotsFired}</td>
                 <td>{entry.stats.hits}</td>
                 <td>{(accuracyOf(entry) * 100).toFixed(0)}%</td>

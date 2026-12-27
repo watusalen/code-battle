@@ -1,6 +1,7 @@
 import { Arena } from '../../core/Arena';
 import { Battle, type BattleEvent } from '../../core/Battle';
 import { GameError } from '../../core/errors';
+import { formatDecimal } from '../../utils/format';
 import type { Robot } from '../../core/Robot';
 import { describeError } from '../../utils/describeError';
 import type { RobotAppearance } from '../../core/RobotSprite';
@@ -62,7 +63,7 @@ export function takeSnapshot(simulation: Simulation): BattleSnapshot {
 }
 
 export function formatSeconds(ticks: number): string {
-  return `${(ticks / Simulation.TICKS_PER_SECOND).toFixed(1)}s`;
+  return `${formatDecimal(ticks / Simulation.TICKS_PER_SECOND, 1)}s`;
 }
 
 /** Turns the events worth reading into battle-log lines. */
@@ -72,7 +73,7 @@ export function describeEvents(events: readonly BattleEvent[], robots: readonly 
 
   return events.flatMap((event) => {
     const time = formatSeconds(event.tick);
-    if (event.type === 'hit') return [`${time}  ${name(event.shooterId)} acertou ${name(event.targetId)} (-${event.damage.toFixed(1)})`];
+    if (event.type === 'hit') return [`${time}  ${name(event.shooterId)} acertou ${name(event.targetId)} (-${formatDecimal(event.damage, 1)})`];
     if (event.type === 'destroyed') return [`${time}  ${name(event.robotId)} foi destruído`];
     if (event.type === 'malfunction') return [`${time}  ${name(event.robotId)} travou: ${event.message}`];
     if (event.type === 'finished') {
