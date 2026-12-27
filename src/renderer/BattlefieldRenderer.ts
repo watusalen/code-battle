@@ -33,6 +33,7 @@ const DISPLAY_FONT = 'Fredoka, Nunito, ui-sans-serif, system-ui, sans-serif';
 const EXPLOSION_SHARDS = 14;
 const SMOKE_COLOR = '#7b869e';
 const WRECK_COLOR = '#495057';
+const ROBOT_SHADOW = 'rgba(27, 35, 51, 0.18)';
 const FLOOR_LIGHT = '#fffbf0';
 const FLOOR_DARK = '#f8f0da';
 const TILE_SIZE = 60;
@@ -241,8 +242,6 @@ export class BattlefieldRenderer {
     fade.addColorStop(0, withAlpha(color, 0));
     fade.addColorStop(1, color);
     context.save();
-    context.shadowColor = color;
-    context.shadowBlur = 6;
     context.strokeStyle = fade;
     context.lineCap = 'round';
     context.lineWidth = 1.5 + bullet.getDamage() / 4;
@@ -275,9 +274,11 @@ export class BattlefieldRenderer {
       context.stroke();
       context.setLineDash([]);
     }
-    context.shadowColor = 'rgba(27, 35, 51, 0.3)';
-    context.shadowBlur = 6;
-    context.shadowOffsetY = 3;
+    // One plain disc, not the canvas shadow: that one is blurred again for every shape of the sprite, and a full arena crawls.
+    context.fillStyle = ROBOT_SHADOW;
+    context.beginPath();
+    context.arc(0, 3, Robot.RADIUS + 1, 0, Math.PI * 2);
+    context.fill();
     drawRobotSprite(context, robot.getAppearance(), robot.getHeading(), robot.getAimAngle());
     context.restore();
   }
