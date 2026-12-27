@@ -533,6 +533,21 @@ button.chip:hover {
   font: 600 16px var(--display);
 }
 
+.stage-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  font: 600 13px var(--display);
+  opacity: 0.85;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
 .stage-fullscreen-button {
   position: absolute;
   top: 10px;
@@ -1564,4 +1579,10 @@ button.chip:hover {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Students type the code they see: a ligature would show "<=" as one symbol they might copy wrong. */
+* {
+  font-variant-ligatures: none !important;
+  font-feature-settings: 'liga' 0, 'calt' 0 !important;
 }
