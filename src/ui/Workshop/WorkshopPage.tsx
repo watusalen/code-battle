@@ -1,16 +1,19 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { BUILT_IN_ROBOTS } from '../../robots/RobotCatalog';
 import { findRepeatedNames, isRepeatedName, summarizeImport } from '../../workshop/importReport';
 import { newRobotSource } from '../../workshop/robotTemplate';
 import { createZip } from '../../workshop/zip';
 import { SpritePreview } from '../shared/SpritePreview';
-import { CodeEditor } from './CodeEditor';
+import { errorLine } from '../shared/errorLine';
+import { CodeEditor, goToLine } from './CodeEditor';
 import type { Workshop, WorkshopRobot } from './useWorkshop';
 
 interface WorkshopPageProps {
   readonly workshop: Workshop;
   readonly selectedId: string | null;
   readonly onSelect: (id: string | null) => void;
+  /** Puts the robot in a new battle and shows the arena. */
+  readonly onTest: (id: string) => void;
 }
 
 const CLASS_NAME = /class\s+([A-Za-z_$][\w$]*)\s+extends\b/g;
@@ -34,7 +37,7 @@ function downloadSource(fileName: string, source: BlobPart, type = 'text/plain')
   setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_CLEANUP_MS);
 }
 
-export function WorkshopPage({ workshop, selectedId, onSelect }: WorkshopPageProps) {
+export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: WorkshopPageProps) {
   const { robots } = workshop;
   const selected = robots.find((robot) => robot.id === selectedId) ?? robots[0] ?? null;
   // Unsaved edits live per robot, so switching robots (or opening one from the tutorial) never throws them away.
@@ -45,6 +48,25 @@ export function WorkshopPage({ workshop, selectedId, onSelect }: WorkshopPagePro
   const report = lastImport.length > 0 ? summarizeImport(robots, lastImport, BUILT_IN_NAMES) : null;
   const draft = selected ? (drafts[selected.id] ?? selected.source) : '';
   const unsaved = selected !== null && draft !== selected.source;
+
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  // The lines refer to the saved code: once the text changes they may point to the wrong place.
+  const errors = selected?.result && !selected.result.ok ? selected.result.errors : [];
+  const errorLines = unsaved ? [] : errors.map(errorLine).filter((line) => line !== null);
+
+  const anyUnsaved = robots.some((robot) => drafts[robot.id] !== undefined && drafts[robot.id] !== robot.source);
+  useEffect(() => {
+    if (!anyUnsaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [anyUnsaved]);
+
+  const save = () => {
+    if (!selected || !unsaved) return;
+    workshop.saveRobot(selected.id, draft);
+    dropDraft(selected.id);
+  };
 
   const setDraft = (value: string) => {
     if (selected) setDrafts((current) => ({ ...current, [selected.id]: value }));
@@ -98,7 +120,6 @@ export function WorkshopPage({ workshop, selectedId, onSelect }: WorkshopPagePro
       <header className="page-head">
         <div className="page-head-title">
           <h1 className="page-title">Oficina de robôs</h1>
-          {unsaved && <span className="badge">alterações não salvas</span>}
         </div>
         {selected && (
           <div className="controls-group">
@@ -111,14 +132,8 @@ export function WorkshopPage({ workshop, selectedId, onSelect }: WorkshopPagePro
             >
               Exportar
             </button>
-            <button type="button" className="button danger" onClick={() => remove(selected)}>
+            <button type="button" className="button quiet-danger" onClick={() => remove(selected)}>
               Excluir
-            </button>
-            <button type="button" className="button primary" disabled={!unsaved} onClick={() => {
-                workshop.saveRobot(selected.id, draft);
-                dropDraft(selected.id);
-              }}>
-              Salvar e validar
             </button>
           </div>
         )}
@@ -148,6 +163,7 @@ export function WorkshopPage({ workshop, selectedId, onSelect }: WorkshopPagePro
               </li>
             ))}
           </ul>
+          <div className="workshop-actions">
           <button type="button" className="button blue wide" onClick={() => onSelect(workshop.addRobot(newRobotSource(robots.map((robot) => robot.source))))}>
             + Novo robô
           </button>
@@ -160,11 +176,12 @@ export function WorkshopPage({ workshop, selectedId, onSelect }: WorkshopPagePro
               <button type="button" className="button wide" disabled={robots.some((robot) => robot.result === null)} title="Baixa um .zip com o código de todos os robôs salvos" onClick={exportAll}>
                 Exportar todos (.zip)
               </button>
-              <button type="button" className="button danger wide" onClick={removeAll}>
+              <button type="button" className="button quiet-danger wide" onClick={removeAll}>
                 Excluir todos
               </button>
             </>
           )}
+          </div>
           <p className="muted small">Os robôs ficam salvos neste navegador. Para competir com colegas, exporte o arquivo e importe os deles.</p>
           {!workshop.stored && (
             <p className="storage-warning" role="alert">
@@ -178,11 +195,18 @@ export function WorkshopPage({ workshop, selectedId, onSelect }: WorkshopPagePro
             <div className="panel workshop-editor">
               <div className="workshop-toolbar">
                 <span className="sig">{classNameOf({ source: draft })}.ts</span>
-                <span className="muted small">{draft.split('\n').length} linhas · TypeScript</span>
+                <div className="save-group">
+                  <span className={unsaved ? 'save-state pending' : 'save-state'} role="status">
+                    {unsaved ? 'Alterações não salvas' : '✓ Tudo salvo'}
+                  </span>
+                  <button type="button" className="button primary" disabled={!unsaved} title="Atalho: Ctrl+S (ou Cmd+S)" onClick={save}>
+                    Salvar e validar
+                  </button>
+                </div>
               </div>
-              <CodeEditor value={draft} onChange={setDraft} />
+              <CodeEditor value={draft} onChange={setDraft} onSave={save} errorLines={errorLines} inputRef={editorRef} />
             </div>
-            <ValidationPanel robot={selected} />
+            <ValidationPanel robot={selected} unsaved={unsaved} onTest={() => onTest(selected.id)} onGoToLine={(line) => editorRef.current && goToLine(editorRef.current, line)} />
           </section>
         ) : (
           <section className="panel workshop-empty">
@@ -195,7 +219,14 @@ export function WorkshopPage({ workshop, selectedId, onSelect }: WorkshopPagePro
   );
 }
 
-function ValidationPanel({ robot }: { readonly robot: WorkshopRobot }) {
+interface ValidationPanelProps {
+  readonly robot: WorkshopRobot;
+  readonly unsaved: boolean;
+  readonly onTest: () => void;
+  readonly onGoToLine: (line: number) => void;
+}
+
+function ValidationPanel({ robot, unsaved, onTest, onGoToLine }: ValidationPanelProps) {
   const { result } = robot;
   if (result === null) {
     return (
@@ -207,12 +238,27 @@ function ValidationPanel({ robot }: { readonly robot: WorkshopRobot }) {
   if (!result.ok) {
     return (
       <div className="panel validation validation-error" role="alert">
-        <h3>O código salvo tem problemas e o robô não pode entrar na arena</h3>
+        <h3>Quase lá! Corrija o código para o robô entrar na arena</h3>
         <ul>
-          {result.errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
+          {result.errors.map((error) => {
+            const line = errorLine(error);
+            return (
+              <li key={error}>
+                {line === null || unsaved ? (
+                  error
+                ) : (
+                  <>
+                    <button type="button" className="line-link" onClick={() => onGoToLine(line)}>
+                      Ir para a linha {line}
+                    </button>{' '}
+                    {error.slice(error.indexOf(':') + 1).trim()}
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
+        <p className="muted small">{unsaved ? 'Você mudou o código depois deste aviso. Salve e valide de novo para conferir.' : 'O erro pode estar um pouco antes da linha indicada. A aba Guia, seção Erros, explica os mais comuns.'}</p>
       </div>
     );
   }
@@ -222,7 +268,9 @@ function ValidationPanel({ robot }: { readonly robot: WorkshopRobot }) {
       <div>
         <h3>{result.blueprint.preview.label} está pronto para a arena!</h3>
         <p>{result.blueprint.preview.strategy}</p>
-        <p className="muted small">Ele aparece na lista de participantes da aba Arena e entra na próxima batalha.</p>
+        <button type="button" className="button primary" disabled={unsaved} title={unsaved ? 'Salve antes de testar' : undefined} onClick={onTest}>
+          Testar na arena →
+        </button>
       </div>
     </div>
   );

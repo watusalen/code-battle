@@ -83,7 +83,7 @@ function BlockView({ block }: { readonly block: Block }) {
         <div className="example">
           {block.title && <h3>{block.title}</h3>}
           {block.text && <p>{block.text}</p>}
-          <CodeBlock code={displayCode(block.example)} />
+          <CodeBlock code={displayCode(block.example)} copyable />
         </div>
       );
     case 'api':
@@ -111,7 +111,7 @@ function HitCard({ hit }: { readonly hit: GuideHit }) {
       ) : (
         <>
           {hit.title && <p>{hit.title}</p>}
-          <CodeBlock code={displayCode(hit.example)} />
+          <CodeBlock code={displayCode(hit.example)} copyable />
         </>
       )}
     </article>
@@ -131,7 +131,7 @@ function ApiCard({ item, tag }: { readonly item: ApiItem; readonly tag?: string 
           <b>Cuidado:</b> {item.careful}
         </p>
       )}
-      {item.example && <CodeBlock code={displayCode(item.example)} />}
+      {item.example && <CodeBlock code={displayCode(item.example)} copyable />}
     </article>
   );
 }

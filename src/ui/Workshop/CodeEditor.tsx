@@ -1,10 +1,26 @@
-import { useMemo, useRef, type KeyboardEvent } from 'react';
+import { useMemo, useRef, type KeyboardEvent, type Ref } from 'react';
 import { HighlightedLines } from '../shared/CodeBlock';
 import { tokenizeLines } from '../shared/highlight';
 
 interface CodeEditorProps {
   readonly value: string;
   readonly onChange: (value: string) => void;
+  /** Ctrl+S (or Cmd+S): the reflex of anyone who has used a code editor. */
+  readonly onSave: () => void;
+  readonly errorLines: readonly number[];
+  readonly inputRef: Ref<HTMLTextAreaElement>;
+}
+
+/** Puts the caret at the start of a line and scrolls it into view. */
+export function goToLine(input: HTMLTextAreaElement, line: number): void {
+  const lines = input.value.split('\n');
+  const target = Math.min(line, lines.length) - 1;
+  const start = lines.slice(0, target).reduce((sum, text) => sum + text.length + 1, 0);
+  input.focus();
+  input.setSelectionRange(start, start + lines[target].length);
+  const lineHeight = parseFloat(getComputedStyle(input).lineHeight);
+  input.scrollTop = Math.max(0, target * lineHeight - input.clientHeight / 2);
+  input.scrollLeft = 0;
 }
 
 const INDENT = '  ';
@@ -24,12 +40,17 @@ function typeText(input: HTMLTextAreaElement, text: string, onChange: (value: st
  * A plain textarea with a syntax-coloured copy of the text painted behind it.
  * The textarea's own text is transparent, so the user types "on top of" the colours.
  */
-export function CodeEditor({ value, onChange }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, onSave, errorLines, inputRef }: CodeEditorProps) {
   const backdropRef = useRef<HTMLPreElement>(null);
   const lines = useMemo(() => tokenizeLines(value), [value]);
 
   /** Tab indents: at the caret it inserts two spaces, over a selection it indents every selected line. */
-  const handleTab = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      onSave();
+      return;
+    }
     if (event.key !== 'Tab' || event.shiftKey) return;
     event.preventDefault();
     const input = event.currentTarget;
@@ -47,18 +68,21 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
   return (
     <div className="editor">
       <pre ref={backdropRef} className="editor-layer editor-backdrop" aria-hidden="true">
-        <HighlightedLines lines={lines} />
+        <div className="editor-lines">
+          <HighlightedLines lines={lines} errorLines={errorLines} />
+        </div>
       </pre>
       <textarea
+        ref={inputRef}
         className="editor-layer editor-input"
         value={value}
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
         aria-label="Código do robô"
-        aria-description="Tab indenta. Para sair do editor pelo teclado, use Shift+Tab."
+        aria-description="Tab indenta. Ctrl+S salva e valida. Para sair do editor pelo teclado, use Shift+Tab."
         onChange={(event) => onChange(event.target.value)}
-        onKeyDown={handleTab}
+        onKeyDown={handleKey}
         onScroll={(event) => {
           if (!backdropRef.current) return;
           backdropRef.current.scrollTop = event.currentTarget.scrollTop;
