@@ -1546,7 +1546,6 @@ button.chip:hover {
 }
 
 .step-text p {
-  max-width: 70ch;
   font-size: 0.9688rem;
 }
 
@@ -1671,11 +1670,6 @@ button.chip:hover {
   gap: 16px;
 }
 
-.docs-section > p,
-.docs-section > ul {
-  max-width: 70ch;
-}
-
 .api-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
@@ -1756,7 +1750,7 @@ button.chip:hover {
 /* Drawings of the map and of the angles. Sizes are in drawing units: 1 unit is about 1px. */
 .map-drawings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 440px));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 20px;
 }
 
@@ -1771,7 +1765,9 @@ button.chip:hover {
 .map-drawings svg {
   display: block;
   width: 100%;
+  max-width: 520px;
   height: auto;
+  margin: 0 auto;
 }
 
 .map-drawings text {

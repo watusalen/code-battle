@@ -151,12 +151,6 @@ export const GUIDE: readonly GuideSection[] = [
           ['{ }', 'Cada par de chaves abre e fecha um bloco. Se faltar uma, o editor mostra “Linha N: ... expected”.'],
         ],
       },
-      {
-        type: 'text',
-        paragraphs: [
-          'Além desses, existem três métodos opcionais: `getColor()` (a cor do robô), `getSprite()` (o desenho) e `getStrategy()` (uma frase que descreve a sua estratégia). Eles só mudam a aparência e o texto mostrado; não deixam o robô mais forte.',
-        ],
-      },
     ],
   },
   {
@@ -630,9 +624,19 @@ protected executeTurn(): void {
       {
         type: 'text',
         paragraphs: [
-          'A aparência é só enfeite: escolha qualquer corpo e qualquer arma, sem prejuízo ou vantagem. Escreva estes métodos na sua classe:',
+          'Estes três métodos são opcionais. Eles só mudam a aparência e o texto mostrado: nenhuma escolha deixa o robô mais forte ou mais fraco.',
         ],
       },
+      {
+        type: 'table',
+        head: ['Método', 'O que muda'],
+        rows: [
+          ['getColor()', 'A cor do robô.'],
+          ['getSprite()', 'O desenho: o corpo e a arma. Todas as combinações estão no fim desta página.'],
+          ['getStrategy()', 'Uma frase que descreve a sua estratégia.'],
+        ],
+      },
+      { type: 'text', paragraphs: ['Escreva os que quiser dentro da sua classe:'] },
       {
         type: 'example',
         example: members(`getColor(): string {
