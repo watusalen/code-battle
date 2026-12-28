@@ -1572,7 +1572,9 @@ button.chip:hover {
   .content {
     padding: 16px;
   }
+}
 
+@media (max-width: 600px) {
   /* Seven names do not fit side by side on a phone; the title of the step is right below. */
   .path {
     --node-now: 44px;
