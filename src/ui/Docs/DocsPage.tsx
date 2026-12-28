@@ -4,6 +4,7 @@ import { SPRITE_BODIES, SPRITE_GUNS } from '../../core/RobotSprite';
 import { CodeBlock } from '../shared/CodeBlock';
 import { InlineText } from '../shared/InlineText';
 import { SpritePreview } from '../shared/SpritePreview';
+import { MapDrawings } from './MapDrawings';
 import { CHIP_LABELS, displayCode, GUIDE, type ApiItem, type Block } from './guide';
 
 export function DocsPage() {
@@ -80,8 +81,8 @@ function BlockView({ block }: { readonly block: Block }) {
           ))}
         </ul>
       );
-    case 'diagram':
-      return <CodeBlock code={block.code} />;
+    case 'map':
+      return <MapDrawings />;
     case 'example':
       return (
         <div className="example">

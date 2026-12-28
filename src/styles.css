@@ -1687,6 +1687,124 @@ button.chip:hover {
   font-size: 0.8125rem;
 }
 
+/* Drawings of the map and of the angles. Sizes are in drawing units: 1 unit is about 1px. */
+.map-drawings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 440px));
+  gap: 20px;
+}
+
+.map-drawings figure {
+  margin: 0;
+}
+
+.map-drawings figcaption {
+  font: 600 1.125rem var(--display);
+}
+
+.map-drawings svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.map-drawings text {
+  fill: var(--ink);
+}
+
+.map-drawings .draw-code {
+  font: 600 15px var(--mono);
+}
+
+.map-drawings .draw-note {
+  fill: var(--muted);
+  font: 600 15px var(--body);
+}
+
+.map-drawings .draw-angle {
+  font: 600 22px var(--display);
+}
+
+.map-drawings .draw-sign {
+  font: 700 30px var(--display);
+}
+
+.draw-floor {
+  fill: #fffbf0;
+}
+
+.draw-tile {
+  fill: #f8f0da;
+}
+
+.draw-wall {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.draw-dial {
+  fill: #fffbf0;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.draw-guide {
+  stroke: #b5ad95;
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+}
+
+.draw-arrow,
+.draw-arc {
+  fill: none;
+  stroke-width: 5;
+}
+
+.draw-arrow.draw-x,
+.draw-arc.draw-x {
+  stroke: var(--blue);
+}
+
+.draw-arrow.draw-y,
+.draw-arc.draw-y {
+  stroke: var(--coral);
+}
+
+.draw-head.draw-x,
+.map-drawings text.draw-x {
+  fill: var(--blue);
+}
+
+.draw-head.draw-y,
+.map-drawings text.draw-y {
+  fill: var(--coral);
+}
+
+.draw-point {
+  fill: var(--sun);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.draw-robot rect,
+.draw-robot circle {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.draw-track {
+  fill: #495057;
+}
+
+.draw-body {
+  fill: var(--sun);
+}
+
+.draw-turret {
+  fill: #fff3b0;
+}
+
 /* ---------- Responsivo ---------- */
 
 @media (max-width: 1100px) {

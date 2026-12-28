@@ -31,7 +31,7 @@ export interface ApiItem {
 export type Block =
   | { readonly type: 'text'; readonly paragraphs: readonly string[] }
   | { readonly type: 'list'; readonly items: readonly string[] }
-  | { readonly type: 'diagram'; readonly code: string }
+  | { readonly type: 'map' }
   | { readonly type: 'example'; readonly title?: string; readonly text?: string; readonly example: Example }
   | { readonly type: 'api'; readonly owner: 'Robot' | 'Position'; readonly items: readonly ApiItem[] }
   | { readonly type: 'table'; readonly head: readonly [string, string, string?]; readonly rows: readonly (readonly [string, string, string?])[] }
@@ -168,26 +168,11 @@ export const GUIDE: readonly GuideSection[] = [
         items: [
           `A arena é um quadrado de ${arena.getSize()} de lado, e o ponto \`(0, 0)\` fica exatamente no meio dela. As paredes ficam em \`x\` e \`y\` iguais a -${half} e ${half}.`,
           '`x` aumenta para a direita (e fica negativo à esquerda do meio). `y` aumenta para BAIXO (e fica negativo acima do meio), ao contrário do que se aprende em matemática.',
-          'Um ângulo é medido em graus. Veja o desenho abaixo. Ângulo positivo gira no sentido horário (para a direita, na tela).',
+          'Um ângulo é medido em graus. Veja os desenhos abaixo. Ângulo positivo gira no sentido horário (para a direita, na tela).',
         ],
       },
       {
-        type: 'diagram',
-        code: `            y = -${half}   (parede de cima)
-          +-------------+-------------+
-          |             |             |
-          |             |             |
-x = -${half}  +-------------+-------------+  x = ${half}
-          |           (0, 0)          |
-          |             |             |
-          +-------------+-------------+
-            y = ${half}   (parede de baixo)
-
-Ângulos:     -90° (cima)
-                 |
- 180° (esquerda) +--- 0° (direita)
-                 |
-             90° (baixo)`,
+        type: 'map',
       },
       {
         type: 'text',
