@@ -9,7 +9,7 @@ import { MAX_SLOW_TURNS, SLOW_TURN_MS, TURN_TIMEOUT_MS } from '../../workshop/Ro
 /**
  * What an example is, so that the tests know how to try it:
  * - turn: statements that go inside executeTurn()
- * - members: attributes and methods that go inside a robot class (it brings its own executeTurn)
+ * - members: attributes and methods that go inside a robot class (with or without its own executeTurn)
  * - class: a whole robot file
  * - crash-alone: valid code that throws when no enemy is on the radar
  * - crash-trial: code that throws as soon as the robot plays
@@ -68,7 +68,9 @@ export function displayCode(example: Example): string {
 /** The example as a complete robot file, ready to compile. */
 export function asRobotFile(example: Example): string {
   if (example.kind === 'class') return example.code;
-  const body = example.kind === 'members' ? example.code : displayCode(example);
+  let body = example.kind === 'members' ? example.code : displayCode(example);
+  // A robot needs executeTurn(), but an example about something else should not have to show one.
+  if (!body.includes('executeTurn()')) body += '\n\nprotected executeTurn(): void {}';
   const indented = body
     .split('\n')
     .map((line) => (line ? `  ${line}` : line))
@@ -84,6 +86,7 @@ export const CHIP_LABELS: Readonly<Record<string, string>> = {
   numeros: 'Números',
   ver: 'Ver',
   contato: 'Contato',
+  contas: 'Contas',
   agir: 'Agir',
   manobras: 'Manobras',
   memoria: 'Memória',
@@ -109,7 +112,6 @@ export const GUIDE: readonly GuideSection[] = [
       {
         type: 'text',
         paragraphs: [
-          'Guarde esta regra, porque ela explica muitos erros: o `executeTurn()` começa do zero a cada turno. Tudo o que você cria dentro dele (`const`, `let`) some quando ele termina. Para lembrar de algo de um turno para o outro, use atributos da classe (veja a seção “Lembrar coisas”).',
           'Todos os robôs olham a arena ao mesmo tempo, antes de qualquer um agir. Então não importa quem está primeiro na lista.',
         ],
       },
@@ -174,28 +176,7 @@ export const GUIDE: readonly GuideSection[] = [
           'O robô tem duas direções independentes: a do corpo (`getHeading()`: para onde ele anda) e a da arma (`getAimAngle()`: para onde ele atira). Você pode andar para um lado e mirar para outro.',
           'No começo da batalha cada robô aparece em um lugar sorteado da arena, virado para uma direção também sorteada. Você não sabe onde vai começar: seu robô precisa procurar os inimigos.',
           'O radar enxerga em volta inteira. Você não precisa virar para ver um inimigo atrás de você.',
-          'Uma posição é um objeto com `x` e `y`. Ela também sabe fazer contas:',
         ],
-      },
-      {
-        type: 'api',
-        owner: 'Position',
-        items: [
-          { signature: 'posicao.x e posicao.y', what: 'As coordenadas.' },
-          { signature: 'distanceTo(outra)', what: 'A distância até outra posição.' },
-          { signature: 'angleTo(outra)', what: 'O ângulo, em graus, de uma posição até a outra.' },
-          { signature: 'translate(ângulo, distância)', what: 'A posição que você alcança se andar essa distância nesse ângulo. Devolve uma posição nova; a original não muda.' },
-        ],
-      },
-      {
-        type: 'example',
-        example: turn(`const enemy = this.getNearestEnemy();
-if (!enemy) return;
-
-const eu = this.getPosition();
-const longe = eu.distanceTo(enemy.position);   // igual a enemy.distance
-const angulo = eu.angleTo(enemy.position);     // igual a enemy.bearing
-this.setStatus('Distância: ' + Math.round(longe));`),
       },
     ],
   },
@@ -345,8 +326,40 @@ if (Math.abs(this.getPosition().x) > limite - 60) {
     ],
   },
   {
+    id: 'contas',
+    title: '7. Fazer contas com posições',
+    blocks: [
+      {
+        type: 'text',
+        paragraphs: [
+          'Uma posição é um objeto com `x` e `y`. Você recebe uma em `enemy.position` (onde o inimigo está) e outra em `this.getPosition()` (onde você está). Ela também sabe fazer contas:',
+        ],
+      },
+      {
+        type: 'api',
+        owner: 'Position',
+        items: [
+          { signature: 'posicao.x e posicao.y', what: 'As coordenadas.' },
+          { signature: 'distanceTo(outra)', what: 'A distância até outra posição.' },
+          { signature: 'angleTo(outra)', what: 'O ângulo, em graus, de uma posição até a outra.' },
+          { signature: 'translate(ângulo, distância)', what: 'A posição que você alcança se andar essa distância nesse ângulo. Devolve uma posição nova; a original não muda.' },
+        ],
+      },
+      {
+        type: 'example',
+        example: turn(`const enemy = this.getNearestEnemy();
+if (!enemy) return;
+
+const eu = this.getPosition();
+const longe = eu.distanceTo(enemy.position);   // igual a enemy.distance
+const angulo = eu.angleTo(enemy.position);     // igual a enemy.bearing
+this.setStatus('Distância: ' + Math.round(longe));`),
+      },
+    ],
+  },
+  {
     id: 'agir',
-    title: '7. Agir',
+    title: '8. Agir',
     blocks: [
       {
         type: 'text',
@@ -408,7 +421,7 @@ if (this.aimAt(enemy.position)) {
   },
   {
     id: 'manobras',
-    title: '8. Manobras prontas',
+    title: '9. Manobras prontas',
     blocks: [
       {
         type: 'text',
@@ -469,12 +482,13 @@ this.drive(direcao, this.getMaxSpeed());`),
   },
   {
     id: 'memoria',
-    title: '9. Lembrar coisas de um turno para o outro',
+    title: '10. Lembrar coisas de um turno para o outro',
     blocks: [
       {
         type: 'text',
         paragraphs: [
-          'Lembra da regra da seção 1? Variáveis criadas dentro do `executeTurn()` somem no fim do turno. Para guardar algo, crie um atributo da classe, fora do `executeTurn()`, com `private`.',
+          'Guarde esta regra, porque ela explica muitos erros: o `executeTurn()` começa do zero a cada turno. Tudo o que você cria dentro dele (`const`, `let`) some quando ele termina.',
+          'Para guardar algo de um turno para o outro, crie um atributo da classe, fora do `executeTurn()`, com `private`.',
           'No exemplo, `tiros` é criado uma vez com valor 0 e vive durante toda a batalha. `this.tiros++` soma 1 a ele.',
           'Repare no `&&`: o `fire(2)` só roda se o `aimAt()` devolver `true`. Então o tiro só é contado quando saiu de verdade.',
         ],
@@ -500,7 +514,7 @@ protected executeTurn(): void {
   },
   {
     id: 'receitas',
-    title: '10. Receitas prontas',
+    title: '11. Receitas prontas',
     blocks: [
       { type: 'text', paragraphs: ['Copie, rode, mude um número e veja o que acontece. É a melhor maneira de aprender.'] },
       {
@@ -576,7 +590,7 @@ protected executeTurn(): void {
   },
   {
     id: 'erros',
-    title: '11. Erros comuns e o que fazer',
+    title: '12. Erros comuns e o que fazer',
     blocks: [
       {
         type: 'text',
@@ -619,7 +633,7 @@ protected executeTurn(): void {
   },
   {
     id: 'aparencia',
-    title: '12. Aparência',
+    title: '13. Aparência',
     blocks: [
       {
         type: 'text',
@@ -649,10 +663,6 @@ getSprite(): RobotSprite {
 
 getStrategy(): string {
   return 'Fica longe e atira com cuidado.';
-}
-
-protected executeTurn(): void {
-  this.setStatus('Parado');
 }`),
       },
       { type: 'gallery' },
@@ -660,7 +670,7 @@ protected executeTurn(): void {
   },
   {
     id: 'regras',
-    title: '13. Regras da batalha e como o seu código roda',
+    title: '14. Regras da batalha e como o seu código roda',
     blocks: [
       {
         type: 'list',
