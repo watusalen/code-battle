@@ -4,6 +4,7 @@ import { SPRITE_BODIES, SPRITE_GUNS } from '../../core/RobotSprite';
 import { CodeBlock } from '../shared/CodeBlock';
 import { InlineText } from '../shared/InlineText';
 import { SpritePreview } from '../shared/SpritePreview';
+import { GuideSearch } from './GuideSearch';
 import { MapDrawings } from './MapDrawings';
 import { CHIP_LABELS, displayCode, GUIDE, type ApiItem, type Block } from './guide';
 
@@ -21,7 +22,7 @@ export function DocsPage() {
         <div>
           <h1 className="page-title">Guia do robô</h1>
         </div>
-        <input className="docs-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar: aimAt, fire, radar..." aria-label="Buscar no guia" />
+        <GuideSearch query={query} onChange={setQuery} />
       </header>
 
       {needle === '' ? (

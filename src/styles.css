@@ -1582,15 +1582,81 @@ button.chip:hover {
 
 /* ---------- Documentação ---------- */
 
-.docs-search {
-  flex: 1;
-  max-width: 420px;
-  padding: 10px 16px;
+.search-button,
+.search-field {
+  height: var(--tap);
   border: var(--border);
   border-radius: 14px;
   background: var(--paper);
   box-shadow: var(--shadow);
-  font-size: 0.9375rem;
+}
+
+.search-button {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  padding: 0;
+  color: var(--ink);
+}
+
+.search-button:hover {
+  background: var(--sun);
+}
+
+/* Grows from the right, where the glass was. On a phone it wraps to a line of its own. */
+.search-field {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  padding-left: 12px;
+  animation: search-open 0.2s ease-out;
+}
+
+.search-field:focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.search-field svg {
+  flex: none;
+}
+
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 1rem;
+}
+
+/* The field has its own ✕, which also folds it. */
+.search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-close {
+  flex: none;
+  width: 40px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+@keyframes search-open {
+  from {
+    clip-path: inset(-8px -8px -8px calc(100% - var(--tap)) round 14px);
+  }
+  to {
+    clip-path: inset(-8px round 14px);
+  }
 }
 
 .docs-chips {
@@ -1982,7 +2048,6 @@ button.chip:hover {
     width: var(--tap);
   }
 
-  .docs-search,
   .editor-layer {
     font-size: 1rem;
   }
