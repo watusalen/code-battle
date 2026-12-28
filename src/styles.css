@@ -1546,7 +1546,6 @@ button.chip:hover {
 }
 
 .step-text p {
-  max-width: 70ch;
   font-size: 0.9688rem;
 }
 
@@ -1582,15 +1581,81 @@ button.chip:hover {
 
 /* ---------- Documentação ---------- */
 
-.docs-search {
-  flex: 1;
-  max-width: 420px;
-  padding: 10px 16px;
+.search-button,
+.search-field {
+  height: var(--tap);
   border: var(--border);
   border-radius: 14px;
   background: var(--paper);
   box-shadow: var(--shadow);
-  font-size: 0.9375rem;
+}
+
+.search-button {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  padding: 0;
+  color: var(--ink);
+}
+
+.search-button:hover {
+  background: var(--sun);
+}
+
+/* Grows from the right, where the glass was. On a phone it wraps to a line of its own. */
+.search-field {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  padding-left: 12px;
+  animation: search-open 0.2s ease-out;
+}
+
+.search-field:focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.search-field svg {
+  flex: none;
+}
+
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 1rem;
+}
+
+/* The field has its own ✕, which also folds it. */
+.search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-close {
+  flex: none;
+  width: 40px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+@keyframes search-open {
+  from {
+    clip-path: inset(-8px -8px -8px calc(100% - var(--tap)) round 14px);
+  }
+  to {
+    clip-path: inset(-8px round 14px);
+  }
 }
 
 .docs-chips {
@@ -1603,11 +1668,6 @@ button.chip:hover {
 .docs-section {
   display: grid;
   gap: 16px;
-}
-
-.docs-section > p,
-.docs-section > ul {
-  max-width: 70ch;
 }
 
 .api-grid {
@@ -1685,6 +1745,126 @@ button.chip:hover {
 .sprite-gallery code {
   color: var(--muted);
   font-size: 0.8125rem;
+}
+
+/* Drawings of the map and of the angles. Sizes are in drawing units: 1 unit is about 1px. */
+.map-drawings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 20px;
+}
+
+.map-drawings figure {
+  margin: 0;
+}
+
+.map-drawings figcaption {
+  font: 600 1.125rem var(--display);
+}
+
+.map-drawings svg {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.map-drawings text {
+  fill: var(--ink);
+}
+
+.map-drawings .draw-code {
+  font: 600 15px var(--mono);
+}
+
+.map-drawings .draw-note {
+  fill: var(--muted);
+  font: 600 15px var(--body);
+}
+
+.map-drawings .draw-angle {
+  font: 600 22px var(--display);
+}
+
+.map-drawings .draw-sign {
+  font: 700 30px var(--display);
+}
+
+.draw-floor {
+  fill: #fffbf0;
+}
+
+.draw-tile {
+  fill: #f8f0da;
+}
+
+.draw-wall {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.draw-dial {
+  fill: #fffbf0;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.draw-guide {
+  stroke: #b5ad95;
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+}
+
+.draw-arrow,
+.draw-arc {
+  fill: none;
+  stroke-width: 5;
+}
+
+.draw-arrow.draw-x,
+.draw-arc.draw-x {
+  stroke: var(--blue);
+}
+
+.draw-arrow.draw-y,
+.draw-arc.draw-y {
+  stroke: var(--coral);
+}
+
+.draw-head.draw-x,
+.map-drawings text.draw-x {
+  fill: var(--blue);
+}
+
+.draw-head.draw-y,
+.map-drawings text.draw-y {
+  fill: var(--coral);
+}
+
+.draw-point {
+  fill: var(--sun);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.draw-robot rect,
+.draw-robot circle {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.draw-track {
+  fill: #495057;
+}
+
+.draw-body {
+  fill: var(--sun);
+}
+
+.draw-turret {
+  fill: #fff3b0;
 }
 
 /* ---------- Responsivo ---------- */
@@ -1864,7 +2044,6 @@ button.chip:hover {
     width: var(--tap);
   }
 
-  .docs-search,
   .editor-layer {
     font-size: 1rem;
   }

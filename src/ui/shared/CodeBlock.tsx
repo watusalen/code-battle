@@ -51,7 +51,7 @@ function CopyButton({ code }: { readonly code: string }) {
   );
 }
 
-/** `copyable` is for code meant to be reused; diagrams go without the button. */
+/** `copyable` is for code meant to be reused on its own; the tutorial opens its code in the workshop instead. */
 export function CodeBlock({ code, copyable = false }: { readonly code: string; readonly copyable?: boolean }) {
   const lines = useMemo(() => tokenizeLines(code.trimEnd()), [code]);
   const block = (
