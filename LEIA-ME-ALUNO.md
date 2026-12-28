@@ -28,7 +28,7 @@ Os robôs ficam salvos no navegador em que você os criou, e somem se você limp
 1. Abra a aba **Tutorial** e siga os sete passos. Cada passo tem o botão "Abrir este robô na Oficina".
 2. Na aba **Oficina**, use **Renomear** para dar um nome ao robô. Mude o código (ao digitar `this.`, o editor mostra o que o robô sabe fazer) e clique em **Salvar e validar** (ou Ctrl+S). Se der erro, a mensagem aparece embaixo do editor, com um botão que leva à linha do problema. Se der certo, clique em **Testar na arena**: o robô entra na próxima batalha.
 3. Na aba **Arena**, o seu robô aparece na lista de participantes. Use os botões − e + para escolher quantos de cada entram e clique na arena para começar. Clicar na arena de novo pausa e continua, e o botão no canto dela coloca só a arena em tela cheia. No fim da batalha aparece um ícone de repetir no centro da arena: ele refaz a mesma batalha, para você comparar mudanças.
-4. A aba **Guia** é a documentação completa: explica cada método, cada número do jogo e os erros mais comuns, com exemplos que você pode copiar para a Oficina. Consulte sempre que ficar em dúvida.
+4. A aba **Guia** é a documentação completa: explica cada método, cada número do jogo e os erros mais comuns, com exemplos que você pode copiar para a Oficina. Consulte sempre que ficar em dúvida. Na Oficina, o botão **Abrir guia** mostra a mesma documentação ao lado do código.
 
 ## 4. Enviar para o professor
 

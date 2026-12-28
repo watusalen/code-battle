@@ -22,7 +22,7 @@ npm run build    # checagem de tipos + build de produção
 ## Telas
 
 - **Arena**: escolha os participantes, inicie, pause, mude a velocidade e veja o resultado com as estatísticas reais da batalha.
-- **Oficina**: editor de código. O robô é salvo no navegador, validado ao salvar e pode ser exportado/importado como arquivo `.ts`.
+- **Oficina**: editor de código. O robô é salvo no navegador, validado ao salvar e pode ser exportado/importado como arquivo `.ts`. O Guia abre ao lado do código, sem sair do editor.
 - **Tutorial**: sete passos, de uma classe vazia a um robô que mira no futuro, e depois composição e herança com classes próprias.
 - **Guia**: documentação com busca: regras, tudo o que o robô pode fazer, as reações, o que ele pode consultar, receitas, erros comuns e a galeria de sprites.
 

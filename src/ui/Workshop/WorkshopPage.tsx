@@ -3,6 +3,8 @@ import { BUILT_IN_ROBOTS } from '../../robots/RobotCatalog';
 import { findRepeatedNames, isRepeatedName, summarizeImport } from '../../workshop/importReport';
 import { newRobotSource } from '../../workshop/robotTemplate';
 import { createZip } from '../../workshop/zip';
+import { GUIDE } from '../Docs/guide';
+import { GuidePanel } from '../Docs/GuidePanel';
 import { SpritePreview } from '../shared/SpritePreview';
 import { errorLine } from '../shared/errorLine';
 import { InlineText } from '../shared/InlineText';
@@ -21,6 +23,8 @@ interface WorkshopPageProps {
 }
 
 const CLASS_NAME = /class\s+([A-Za-z_$][\w$]*)\s+extends\b/g;
+/** The section of the guide that explains the usual error messages. */
+const COMMON_ERRORS = 'erros';
 const DOWNLOAD_CLEANUP_MS = 10_000;
 
 /** The validated class name when there is one; otherwise the last class declared in the text. */
@@ -54,6 +58,19 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
   const unsaved = selected !== null && draft !== selected.source;
 
   const editorRef = useRef<EditorHandle>(null);
+  const guideButtonRef = useRef<HTMLButtonElement>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  /** Kept while the guide is closed: opening it again goes back to what was being read. */
+  const [guideSection, setGuideSection] = useState(GUIDE[0].id);
+  const showGuide = selected !== null && guideOpen;
+  const closeGuide = () => {
+    setGuideOpen(false);
+    guideButtonRef.current?.focus({ preventScroll: true });
+  };
+  const showCommonErrors = () => {
+    setGuideSection(COMMON_ERRORS);
+    setGuideOpen(true);
+  };
   /** The robot being renamed, and the one whose shown name could not be changed. */
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [partlyRenamedId, setPartlyRenamedId] = useState<string | null>(null);
@@ -166,7 +183,7 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
 
       {report && <ImportReportPanel report={report} robots={robots} onClose={() => setLastImport([])} />}
 
-      <div className="workshop">
+      <div className={showGuide ? 'workshop with-guide' : 'workshop'}>
         <aside className="workshop-list">
           <h2 className="panel-title" style={{ marginBottom: 0 }}>
             Meus robôs
@@ -219,6 +236,9 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
             <div className="panel workshop-editor">
               <div className="workshop-toolbar">
                 <span className="sig">{classNameOf({ source: draft })}.ts</span>
+                <button ref={guideButtonRef} type="button" className="button" aria-expanded={showGuide} onClick={() => setGuideOpen(!guideOpen)}>
+                  {showGuide ? 'Fechar guia' : 'Abrir guia'}
+                </button>
                 <div className="save-group">
                   <span className={unsaved ? 'save-state pending' : 'save-state'} role="status">
                     {unsaved ? 'Alterações não salvas' : '✓ Tudo salvo'}
@@ -230,7 +250,7 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
               </div>
               <CodeEditor key={selected.id} ref={editorRef} value={draft} onChange={setDraft} onSave={save} />
             </div>
-            <ValidationPanel robot={selected} unsaved={unsaved} onTest={() => onTest(selected.id)} onGoToLine={(line) => editorRef.current?.goToLine(line)} />
+            <ValidationPanel robot={selected} unsaved={unsaved} onTest={() => onTest(selected.id)} onGoToLine={(line) => editorRef.current?.goToLine(line)} onShowErrors={showCommonErrors} />
           </section>
         ) : (
           <section className="panel workshop-empty">
@@ -238,6 +258,7 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
             <p>Clique em “Novo robô” para começar com um modelo que já funciona, ou siga o Tutorial passo a passo.</p>
           </section>
         )}
+        {showGuide && <GuidePanel sectionId={guideSection} onSection={setGuideSection} onClose={closeGuide} />}
       </div>
     </>
   );
@@ -248,9 +269,10 @@ interface ValidationPanelProps {
   readonly unsaved: boolean;
   readonly onTest: () => void;
   readonly onGoToLine: (line: number) => void;
+  readonly onShowErrors: () => void;
 }
 
-function ValidationPanel({ robot, unsaved, onTest, onGoToLine }: ValidationPanelProps) {
+function ValidationPanel({ robot, unsaved, onTest, onGoToLine, onShowErrors }: ValidationPanelProps) {
   const { result } = robot;
   if (result === null) {
     return (
@@ -282,7 +304,10 @@ function ValidationPanel({ robot, unsaved, onTest, onGoToLine }: ValidationPanel
             );
           })}
         </ul>
-        <p className="muted small">{unsaved ? 'Você mudou o código depois deste aviso. Salve e valide de novo para conferir.' : 'O erro pode estar um pouco antes da linha indicada. A aba Guia, seção Erros, explica os mais comuns.'}</p>
+        <p className="muted small">{unsaved ? 'Você mudou o código depois deste aviso. Salve e valide de novo para conferir.' : 'O erro pode estar um pouco antes da linha indicada.'}</p>
+        <button type="button" className="button show-errors" onClick={onShowErrors}>
+          Ver erros comuns
+        </button>
       </div>
     );
   }
