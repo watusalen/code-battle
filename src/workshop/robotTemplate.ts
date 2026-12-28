@@ -1,9 +1,7 @@
+import { CLASS_NAME } from '../utils/className';
+
 /** The starting point for a new robot in the editor. It compiles and fights as it is. */
 export const ROBOT_TEMPLATE = `class MeuRobo extends Robot {
-  getName(): string {
-    return 'Meu Robô';
-  }
-
   getColor(): string {
     return '#ffd43b';
   }
@@ -36,25 +34,12 @@ export const ROBOT_TEMPLATE = `class MeuRobo extends Robot {
 }
 `;
 
-const CLASS_NAME = /class\s+([A-Za-z_$][\w$]*)/g;
-const GET_NAME = /getName\s*\(\s*\)[^{]*\{\s*return\s*(['"`])(.*?)\1/gs;
+const ROBOT_CLASS = new RegExp(`class\\s+(${CLASS_NAME})`, 'gu');
 
-/**
- * A new robot starting from the template, but with a class name and a name that none of the existing robots
- * uses ("MeuRobo" and "Meu Robô", then "MeuRobo2" and "Meu Robô 2", and so on).
- */
+/** A new robot starting from the template, with a class name none of the others uses: MeuRobo, MeuRobo2... */
 export function newRobotSource(existingSources: readonly string[]): string {
-  const classes = new Set<string>();
-  const names = new Set<string>();
-  for (const source of existingSources) {
-    for (const match of source.matchAll(CLASS_NAME)) classes.add(match[1]);
-    for (const match of source.matchAll(GET_NAME)) names.add(match[2].trim().toLocaleLowerCase('pt-BR'));
-  }
-
-  let number = 1;
-  const classNameFor = (n: number) => (n === 1 ? 'MeuRobo' : `MeuRobo${n}`);
-  const nameFor = (n: number) => (n === 1 ? 'Meu Robô' : `Meu Robô ${n}`);
-  while (classes.has(classNameFor(number)) || names.has(nameFor(number).toLocaleLowerCase('pt-BR'))) number++;
-
-  return ROBOT_TEMPLATE.replace('class MeuRobo extends', `class ${classNameFor(number)} extends`).replace("return 'Meu Robô';", `return '${nameFor(number)}';`);
+  const taken = new Set(existingSources.flatMap((source) => [...source.matchAll(ROBOT_CLASS)].map((match) => match[1])));
+  let name = 'MeuRobo';
+  for (let number = 2; taken.has(name); number++) name = `MeuRobo${number}`;
+  return ROBOT_TEMPLATE.replace('class MeuRobo extends', `class ${name} extends`);
 }

@@ -1,40 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { explainSyntaxError } from '../src/workshop/diagnostics';
-import { findRepeatedNames, type ReportableRobot } from '../src/workshop/importReport';
+import { compileRobot } from '../src/workshop/RobotCompiler';
 import { newRobotSource, ROBOT_TEMPLATE } from '../src/workshop/robotTemplate';
+import { launchInProcess } from './helpers';
 
 describe('newRobotSource', () => {
   it('is the plain template when there is no robot yet', () => {
     expect(newRobotSource([])).toBe(ROBOT_TEMPLATE);
   });
 
-  it('numbers the class and the name when the template is already taken, until both are free', () => {
-    const first = newRobotSource([]);
-    const second = newRobotSource([first]);
-    const third = newRobotSource([first, second]);
-
-    expect(second).toContain('class MeuRobo2 extends');
-    expect(second).toContain("return 'Meu Robô 2';");
-    expect(third).toContain('class MeuRobo3 extends');
-    expect(third).toContain("return 'Meu Robô 3';");
-  });
-
-  it('skips a number whose name is taken even if the class has another name', () => {
-    const renamedClass = ROBOT_TEMPLATE.replace('class MeuRobo ', 'class Outro ');
-
-    expect(newRobotSource([renamedClass])).toContain("return 'Meu Robô 2';");
-  });
-
-  it('never produces a name that another robot already has', () => {
+  it('numbers the class until it is free', () => {
     const sources: string[] = [];
-    for (let i = 0; i < 4; i++) sources.push(newRobotSource(sources));
-    const robots: ReportableRobot[] = sources.map((source, index) => ({
-      id: String(index),
-      source,
-      result: { ok: true, blueprint: { preview: { label: /return '([^']+)'/.exec(source)![1] } } },
-    }));
+    for (let i = 0; i < 3; i++) sources.push(newRobotSource(sources));
+    expect(sources.map((source) => /class (\w+)/.exec(source)?.[1])).toEqual(['MeuRobo', 'MeuRobo2', 'MeuRobo3']);
+  });
 
-    expect(findRepeatedNames(robots).size).toBe(0);
+  it('is named after its class: changing the class is all it takes', async () => {
+    for (const [className, label] of [['MeuRobo', 'Meu Robo'], ['TrovaoAzul2', 'Trovao Azul 2'], ['Trovão', 'Trovão'], ['ABCRobo', 'ABC Robo']]) {
+      const result = await compileRobot('x', ROBOT_TEMPLATE.replace('MeuRobo', className), launchInProcess);
+      expect(result.ok && [result.blueprint.className, result.blueprint.preview.label]).toEqual([className, label]);
+    }
+  });
+
+  it('still lets a robot choose another name with getName()', async () => {
+    const result = await compileRobot('x', ROBOT_TEMPLATE.replace('  getColor()', "  getName(): string {\n    return 'Pingo d\\'Água';\n  }\n\n  getColor()"), launchInProcess);
+    expect(result.ok && result.blueprint.preview.label).toBe("Pingo d'Água");
   });
 });
 

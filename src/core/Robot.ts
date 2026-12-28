@@ -1,3 +1,4 @@
+import { readableName } from '../utils/className';
 import { Behavior, type Action, type Track } from '../components/Behavior';
 import { MovementSystem, type MovementConfig } from '../components/MovementSystem';
 import { Radar, type RadarContact } from '../components/Radar';
@@ -123,7 +124,11 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
 
   /** What the robot does when nothing else is going on. When its actions are finished it starts over, by itself. */
   public abstract run(): void;
-  public abstract getName(): string;
+
+  /** The name shown in the arena: the name of the class, unless the robot chooses another. */
+  public getName(): string {
+    return readableName(this.constructor.name);
+  }
 
   // Reactions: optional overrides, called when something happens. By default a robot ignores everything.
 

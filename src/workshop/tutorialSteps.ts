@@ -14,11 +14,7 @@ const LOOKS = `
   }
 `;
 
-const header = (body: string) => `class Cacador extends Robot {
-  getName(): string {
-    return 'Caçador';
-  }
-${body}}
+const header = (body: string) => `class Cacador extends Robot {${body}}
 `;
 
 /** Each step is a complete robot: every snippet on the tutorial page compiles and fights as shown. */
@@ -27,7 +23,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: '1. A menor classe possível',
     text: [
       'Todo robô é uma classe que estende `Robot`. A classe base já sabe andar, atirar, levar dano e usar o radar: você herda tudo isso.',
-      'Só dois métodos são obrigatórios: `getName()`, que diz como o robô se chama, e `run()`, que diz o que ele faz normalmente. Quando o `run()` termina, ele recomeça sozinho.',
+      'O nome da classe é o nome do robô na arena: troque `Cacador` pelo nome que quiser.',
+      'Só um método é obrigatório: `run()`, que diz o que o robô faz normalmente. Quando ele termina, recomeça sozinho.',
       'Este robô anda para a frente e vira à direita, sem parar: ele faz um quadrado.',
     ],
     code: header(`
@@ -159,10 +156,6 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
 
 class Cacador extends Robot {
   private readonly artilheiro = new Artilheiro(20);
-
-  getName(): string {
-    return 'Caçador';
-  }
 ${LOOKS}
   run(): void {
     this.turnGunRight(360);
@@ -207,10 +200,6 @@ ${LOOKS}
 }
 
 class CacadorCauteloso extends BaseCacador {
-  getName(): string {
-    return 'Cauteloso';
-  }
-
   protected escolherPotencia(distancia: number): number {
     const normal = super.escolherPotencia(distancia);
     return this.getEnergy() < 30 ? Math.min(normal, 1) : normal;

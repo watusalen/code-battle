@@ -3,18 +3,17 @@ import { BUILT_IN_ROBOTS } from '../../robots/RobotCatalog';
 import { findRepeatedNames, isRepeatedName, summarizeImport } from '../../workshop/importReport';
 import { newRobotSource } from '../../workshop/robotTemplate';
 import { createZip } from '../../workshop/zip';
-import { GUIDE } from '../Docs/guide';
-import { GuidePanel } from '../Docs/GuidePanel';
 import { SpritePreview } from '../shared/SpritePreview';
 import { errorLine } from '../shared/errorLine';
 import { InlineText } from '../shared/InlineText';
 import { markCode } from '../shared/inlineCode';
-import { MAX_NAME_LENGTH, renameRobot, robotName } from '../../workshop/renameRobot';
+import { loadEditing, storeEditing } from '../../workshop/editingStorage';
+import { CLASS_NAME } from '../../utils/className';
 import { CodeEditor, type EditorHandle } from './CodeEditor';
-import { RenameForm } from './RenameForm';
 import type { Workshop, WorkshopRobot } from './useWorkshop';
 
 interface WorkshopPageProps {
+  readonly visible: boolean;
   readonly workshop: Workshop;
   readonly selectedId: string | null;
   readonly onSelect: (id: string | null) => void;
@@ -22,15 +21,13 @@ interface WorkshopPageProps {
   readonly onTest: (id: string) => void;
 }
 
-const CLASS_NAME = /class\s+([A-Za-z_$][\w$]*)\s+extends\b/g;
-/** The section of the guide that explains the usual error messages. */
-const COMMON_ERRORS = 'erros';
+const ROBOT_CLASS = new RegExp(`class\\s+(${CLASS_NAME})\\s+extends\\b`, 'gu');
 const DOWNLOAD_CLEANUP_MS = 10_000;
 
 /** The validated class name when there is one; otherwise the last class declared in the text. */
 function classNameOf(robot: Pick<WorkshopRobot, 'source'> & Partial<Pick<WorkshopRobot, 'result'>>): string {
   if (robot.result?.ok) return robot.result.blueprint.className;
-  return [...robot.source.matchAll(CLASS_NAME)].pop()?.[1] ?? 'Robo';
+  return [...robot.source.matchAll(ROBOT_CLASS)].pop()?.[1] ?? 'Robo';
 }
 
 const BUILT_IN_NAMES = BUILT_IN_ROBOTS.map((blueprint) => blueprint.preview.label);
@@ -45,11 +42,14 @@ function downloadSource(fileName: string, source: BlobPart, type = 'text/plain')
   setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_CLEANUP_MS);
 }
 
-export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: WorkshopPageProps) {
+export function WorkshopPage({ visible, workshop, selectedId, onSelect, onTest }: WorkshopPageProps) {
   const { robots } = workshop;
   const selected = robots.find((robot) => robot.id === selectedId) ?? robots[0] ?? null;
   // Unsaved edits live per robot, so switching robots (or opening one from the tutorial) never throws them away.
-  const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
+  const [drafts, setDrafts] = useState(() => loadEditing().drafts);
+  /** Where the student was in each robot's code. It changes at every key, so it stays out of the state. */
+  const placesRef = useRef(loadEditing().places);
+  const [draftsStored, setDraftsStored] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [lastImport, setLastImport] = useState<readonly string[]>([]);
   const repeated = findRepeatedNames(robots, BUILT_IN_NAMES);
@@ -58,30 +58,41 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
   const unsaved = selected !== null && draft !== selected.source;
 
   const editorRef = useRef<EditorHandle>(null);
-  const guideButtonRef = useRef<HTMLButtonElement>(null);
-  const [guideOpen, setGuideOpen] = useState(false);
-  /** Kept while the guide is closed: opening it again goes back to what was being read. */
-  const [guideSection, setGuideSection] = useState(GUIDE[0].id);
-  const showGuide = selected !== null && guideOpen;
-  const closeGuide = () => {
-    setGuideOpen(false);
-    guideButtonRef.current?.focus({ preventScroll: true });
-  };
-  const showCommonErrors = () => {
-    setGuideSection(COMMON_ERRORS);
-    setGuideOpen(true);
-  };
-  /** The robot being renamed, and the one whose shown name could not be changed. */
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [partlyRenamedId, setPartlyRenamedId] = useState<string | null>(null);
 
   const anyUnsaved = robots.some((robot) => drafts[robot.id] !== undefined && drafts[robot.id] !== robot.source);
+
+  // Leaving is safe: the code not saved yet, the robot and the place in the code are kept in the browser.
+  const shownId = selected?.id ?? null;
+  const editingRef = useRef<() => boolean>(() => true);
+  editingRef.current = () => {
+    const existing = robots.filter((robot) => drafts[robot.id] !== undefined && drafts[robot.id] !== robot.source);
+    return storeEditing({
+      selectedId: shownId,
+      drafts: Object.fromEntries(existing.map((robot) => [robot.id, drafts[robot.id]])),
+      places: Object.fromEntries(robots.flatMap(({ id }) => (placesRef.current[id] ? [[id, placesRef.current[id]]] : []))),
+    });
+  };
+  useEffect(() => setDraftsStored(editingRef.current()), [drafts, robots, shownId]);
   useEffect(() => {
-    if (!anyUnsaved) return;
+    const store = () => void editingRef.current();
+    window.addEventListener('pagehide', store);
+    document.addEventListener('visibilitychange', store);
+    return () => {
+      window.removeEventListener('pagehide', store);
+      document.removeEventListener('visibilitychange', store);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (visible) editorRef.current?.comeBack();
+  }, [visible]);
+
+  useEffect(() => {
+    if (!anyUnsaved || draftsStored) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [anyUnsaved]);
+  }, [anyUnsaved, draftsStored]);
 
   const save = () => {
     if (!selected || !unsaved) return;
@@ -97,15 +108,6 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
       const { [id]: _gone, ...rest } = current;
       return rest;
     });
-
-  /** Renames the saved robot at once. A draft is renamed too, but stays a draft: saving it is up to the student. */
-  const rename = (robot: WorkshopRobot, name: string) => {
-    const { source, shownNameChanged } = renameRobot(robot.source, name);
-    workshop.saveRobot(robot.id, source);
-    if (unsaved) setDraft(renameRobot(draft, name).source);
-    setRenamingId(null);
-    setPartlyRenamedId(shownNameChanged ? null : robot.id);
-  };
 
   const select = (id: string) => onSelect(id);
 
@@ -153,9 +155,6 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
         </div>
         {selected && (
           <div className="controls-group">
-            <button type="button" className="button" aria-expanded={renamingId === selected.id} onClick={() => setRenamingId(renamingId === selected.id ? null : selected.id)}>
-              Renomear
-            </button>
             <button
               type="button"
               className="button"
@@ -172,18 +171,9 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
         )}
       </header>
 
-      {selected && renamingId === selected.id && (
-        <RenameForm key={selected.id} currentName={(robotName(draft) ?? classNameOf(selected)).slice(0, MAX_NAME_LENGTH)} onRename={(name) => rename(selected, name)} onCancel={() => setRenamingId(null)} />
-      )}
-      {selected && partlyRenamedId === selected.id && (
-        <p className="panel rename-note" role="status">
-          Só o nome da classe mudou. O nome que aparece na arena é calculado no seu <code className="inline-code">getName()</code>: mude lá.
-        </p>
-      )}
-
       {report && <ImportReportPanel report={report} robots={robots} onClose={() => setLastImport([])} />}
 
-      <div className={showGuide ? 'workshop with-guide' : 'workshop'}>
+      <div className="workshop">
         <aside className="workshop-list">
           <h2 className="panel-title" style={{ marginBottom: 0 }}>
             Meus robôs
@@ -236,9 +226,6 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
             <div className="panel workshop-editor">
               <div className="workshop-toolbar">
                 <span className="sig">{classNameOf({ source: draft })}.ts</span>
-                <button ref={guideButtonRef} type="button" className="button" aria-expanded={showGuide} onClick={() => setGuideOpen(!guideOpen)}>
-                  {showGuide ? 'Fechar guia' : 'Abrir guia'}
-                </button>
                 <div className="save-group">
                   <span className={unsaved ? 'save-state pending' : 'save-state'} role="status">
                     {unsaved ? 'Alterações não salvas' : '✓ Tudo salvo'}
@@ -248,9 +235,9 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
                   </button>
                 </div>
               </div>
-              <CodeEditor key={selected.id} ref={editorRef} value={draft} onChange={setDraft} onSave={save} />
+              <CodeEditor key={selected.id} ref={editorRef} value={draft} place={placesRef.current[selected.id]} onChange={setDraft} onPlace={(place) => (placesRef.current = { ...placesRef.current, [selected.id]: place })} onSave={save} />
             </div>
-            <ValidationPanel robot={selected} unsaved={unsaved} onTest={() => onTest(selected.id)} onGoToLine={(line) => editorRef.current?.goToLine(line)} onShowErrors={showCommonErrors} />
+            <ValidationPanel robot={selected} unsaved={unsaved} onTest={() => onTest(selected.id)} onGoToLine={(line) => editorRef.current?.goToLine(line)} />
           </section>
         ) : (
           <section className="panel workshop-empty">
@@ -258,7 +245,6 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
             <p>Clique em “Novo robô” para começar com um modelo que já funciona, ou siga o Tutorial passo a passo.</p>
           </section>
         )}
-        {showGuide && <GuidePanel sectionId={guideSection} onSection={setGuideSection} onClose={closeGuide} />}
       </div>
     </>
   );
@@ -269,10 +255,9 @@ interface ValidationPanelProps {
   readonly unsaved: boolean;
   readonly onTest: () => void;
   readonly onGoToLine: (line: number) => void;
-  readonly onShowErrors: () => void;
 }
 
-function ValidationPanel({ robot, unsaved, onTest, onGoToLine, onShowErrors }: ValidationPanelProps) {
+function ValidationPanel({ robot, unsaved, onTest, onGoToLine }: ValidationPanelProps) {
   const { result } = robot;
   if (result === null) {
     return (
@@ -304,10 +289,7 @@ function ValidationPanel({ robot, unsaved, onTest, onGoToLine, onShowErrors }: V
             );
           })}
         </ul>
-        <p className="muted small">{unsaved ? 'Você mudou o código depois deste aviso. Salve e valide de novo para conferir.' : 'O erro pode estar um pouco antes da linha indicada.'}</p>
-        <button type="button" className="button show-errors" onClick={onShowErrors}>
-          Ver erros comuns
-        </button>
+        <p className="muted small">{unsaved ? 'Você mudou o código depois deste aviso. Salve e valide de novo para conferir.' : 'O erro pode estar um pouco antes da linha indicada. A aba Guia, seção Erros, explica os mais comuns.'}</p>
       </div>
     );
   }
@@ -350,7 +332,7 @@ function ImportReportPanel({ report, robots, onClose }: { readonly report: Retur
         )}
         {report.repeatedNames.length > 0 && (
           <p>
-            Nome repetido: {report.repeatedNames.map((name) => `“${name}”`).join(', ')}. Dois robôs com o mesmo nome ficam difíceis de distinguir na arena; peça para o aluno trocar o texto de getName().
+            Nome repetido: {report.repeatedNames.map((name) => `“${name}”`).join(', ')}. Dois robôs com o mesmo nome ficam difíceis de distinguir na arena; peça para o aluno trocar o nome do robô.
           </p>
         )}
         <button type="button" className="button" onClick={onClose}>

@@ -75,7 +75,7 @@ export function asRobotFile(example: Example): string {
   let body = displayCode(example);
   // A robot needs run(), but an example about something else should not have to show one.
   if (!body.includes('run()')) body += '\n\nrun(): void {\n  this.turnGunRight(360);\n}';
-  return `class Exemplo extends Robot {\n  getName(): string {\n    return 'Exemplo';\n  }\n\n${indent(body)}\n}\n`;
+  return `class Exemplo extends Robot {\n${indent(body)}\n}\n`;
 }
 
 /** Short name of each section on the chips of the guide page. */
@@ -136,10 +136,6 @@ onScannedRobot(enemy: RadarContact): void {
         example: {
           kind: 'class',
           code: `class MeuRobo extends Robot {
-  getName(): string {
-    return 'Meu Robô';
-  }
-
   run(): void {
     this.turnGunRight(360);
   }
@@ -155,8 +151,7 @@ onScannedRobot(enemy: RadarContact): void {
         type: 'table',
         head: ['Parte', 'O que é'],
         rows: [
-          ['class MeuRobo extends Robot', 'Cria o seu robô. `extends Robot` quer dizer: ele herda tudo o que um robô sabe fazer (andar, atirar, usar o radar, ter vida). O nome `MeuRobo` é você quem escolhe.'],
-          ['getName()', 'O nome que aparece na arena, com até 18 letras. Escolha um nome só seu: se dois robôs tiverem o mesmo nome, ninguém sabe quem é quem.'],
+          ['class MeuRobo extends Robot', 'Cria o seu robô. `extends Robot` quer dizer: ele herda tudo o que um robô sabe fazer (andar, atirar, usar o radar, ter vida). O nome `MeuRobo` é você quem escolhe, sem espaços, e ele aparece na arena com até 18 letras. Escolha um nome só seu.'],
           ['run()', 'O que o robô faz normalmente. É obrigatório.'],
           ['onScannedRobot(enemy)', 'Uma reação: o jogo chama quando o radar vê um inimigo. As reações são opcionais, e todas estão na seção 6.'],
           ['this', 'Quer dizer “este robô”. Tudo o que o robô sabe ou faz começa com `this.` (`this.ahead()`, `this.getHealth()`...).'],
@@ -678,7 +673,7 @@ getStrategy(): string {
           'Se o código do robô lançar um erro, ou demorar demais para responder, o robô é desligado (destruído) e o motivo aparece no Registro da batalha. Os outros continuam lutando.',
           'O código de cada robô roda isolado, longe da página do jogo. Ele recebe só o que acontece com o robô e devolve as ações que quer fazer. Quem aplica as ações, com todos os limites, é o jogo.',
           'Por isso, redefinir métodos como `getHealth()` ou `receiveDamage()` não dá nenhuma vantagem: só as ações contam.',
-          '`getName()`, `getColor()`, `getSprite()` e `getStrategy()` são lidos uma vez, quando o robô é carregado. Se falharem, o jogo usa um valor padrão.',
+          '`getColor()`, `getSprite()` e `getStrategy()` são lidos uma vez, quando o robô é carregado. Se falharem, o jogo usa um valor padrão.',
           'Se o seu robô usa `Math.random()`, a mesma batalha (mesma seed) pode sair diferente a cada vez, porque só as posições iniciais seguem a seed.',
           'O editor encontra erros de escrita e de execução, mas não confere os tipos (se você passar um texto onde se espera um número, ele não avisa).',
         ],

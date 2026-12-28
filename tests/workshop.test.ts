@@ -78,7 +78,7 @@ describe('robot compiler', () => {
     expect(blueprint).toMatchObject({
       className: 'MeuRobo',
       builtIn: false,
-      preview: { label: 'Meu Robô', appearance: { sprite: { body: 'bolota', gun: 'twin' }, color: '#ffd43b' } },
+      preview: { label: 'Meu Robo', appearance: { sprite: { body: 'bolota', gun: 'twin' }, color: '#ffd43b' } },
     });
   });
 
