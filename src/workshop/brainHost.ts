@@ -48,8 +48,8 @@ function findRobotClass(code: string): RobotConstructor {
   if (typeof members.run !== 'function') {
     throw new GameError(
       typeof members.executeTurn === 'function'
-        ? 'Este robô é da versão antiga: o executeTurn() não existe mais. Escreva no run() o que ele faz normalmente e no onScannedRobot() o que faz ao ver um inimigo.'
-        : 'Implemente o método run(): é nele que você escreve o que o robô faz normalmente.',
+        ? 'Robô da versão antiga: troque o executeTurn() por run() e onScannedRobot().'
+        : 'Falta o método run().',
     );
   }
   return robotClass;

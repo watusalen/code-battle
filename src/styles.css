@@ -1466,16 +1466,13 @@ button.chip:hover {
 }
 
 .line-link {
-  min-height: 28px;
-  padding: 2px 10px;
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  background: var(--paper);
-  font: 600 0.875rem var(--display);
-}
-
-.line-link:hover {
-  background: var(--sun);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
 }
 
 .validation .button {
@@ -1491,9 +1488,13 @@ button.chip:hover {
 }
 
 .validation-error {
+  background: #ffe9e0;
+  overflow-wrap: anywhere;
+}
+
+.validation.validation-error {
   display: grid;
   gap: 8px;
-  background: #ffe9e0;
 }
 
 .validation-error ul {
@@ -2089,6 +2090,7 @@ button.chip:hover {
   .copy-button,
   .line-link {
     min-height: var(--tap);
+    padding: 0 4px;
   }
 
   .stepper button {

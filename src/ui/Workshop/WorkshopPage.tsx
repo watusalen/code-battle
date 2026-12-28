@@ -267,30 +267,24 @@ function ValidationPanel({ robot, unsaved, onTest, onGoToLine }: ValidationPanel
     );
   }
   if (!result.ok) {
+    // Only the first: one missing bracket makes the compiler complain about several lines at once.
+    const [error] = result.errors;
+    const line = errorLine(error);
     return (
-      <div className="panel validation validation-error" role="alert">
-        <h3>Quase lá! Corrija o código para o robô entrar na arena</h3>
-        <ul>
-          {result.errors.map((error) => {
-            const line = errorLine(error);
-            return (
-              <li key={error}>
-                {line === null || unsaved ? (
-                  <InlineText text={markCode(error)} />
-                ) : (
-                  <>
-                    <button type="button" className="line-link" onClick={() => onGoToLine(line)}>
-                      Ir para a linha {line}
-                    </button>{' '}
-                    <InlineText text={markCode(error.slice(error.indexOf(':') + 1).trim())} />
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="muted small">{unsaved ? 'Você mudou o código depois deste aviso. Salve e valide de novo para conferir.' : 'O erro pode estar um pouco antes da linha indicada. A aba Guia, seção Erros, explica os mais comuns.'}</p>
-      </div>
+      <p className="panel validation-error" role="alert">
+        {line !== null &&
+          (unsaved ? (
+            <b>Linha {line}: </b>
+          ) : (
+            <>
+              <button type="button" className="line-link" onClick={() => onGoToLine(line)}>
+                Linha {line}
+              </button>
+              {': '}
+            </>
+          ))}
+        <InlineText text={markCode(line === null ? error : error.slice(error.indexOf(':') + 1).trim())} />
+      </p>
     );
   }
   return (

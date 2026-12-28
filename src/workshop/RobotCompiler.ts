@@ -60,7 +60,7 @@ async function findTrialErrors(create: () => RemoteRobot): Promise<string[]> {
       battle.dispose();
     }
     const failures = battle.drainEvents().flatMap((event) => (event.type === 'malfunction' ? [event.message] : []));
-    if (failures.length > 0) return [`O robô falhou no teste contra o boneco: ${failures[0]}`];
+    if (failures.length > 0) return [failures[0]];
   }
   return [];
 }
