@@ -5,6 +5,8 @@ import { newRobotSource } from '../../workshop/robotTemplate';
 import { createZip } from '../../workshop/zip';
 import { SpritePreview } from '../shared/SpritePreview';
 import { errorLine } from '../shared/errorLine';
+import { InlineText } from '../shared/InlineText';
+import { markCode } from '../shared/inlineCode';
 import { CodeEditor, goToLine } from './CodeEditor';
 import type { Workshop, WorkshopRobot } from './useWorkshop';
 
@@ -244,13 +246,13 @@ function ValidationPanel({ robot, unsaved, onTest, onGoToLine }: ValidationPanel
             return (
               <li key={error}>
                 {line === null || unsaved ? (
-                  error
+                  <InlineText text={markCode(error)} />
                 ) : (
                   <>
                     <button type="button" className="line-link" onClick={() => onGoToLine(line)}>
                       Ir para a linha {line}
                     </button>{' '}
-                    {error.slice(error.indexOf(':') + 1).trim()}
+                    <InlineText text={markCode(error.slice(error.indexOf(':') + 1).trim())} />
                   </>
                 )}
               </li>
@@ -293,7 +295,7 @@ function ImportReportPanel({ report, robots, onClose }: { readonly report: Retur
           <ul>
             {report.failed.map((failure) => (
               <li key={failure.id}>
-                <strong>{nameOf(failure.id)}</strong>: {failure.error}
+                <strong>{nameOf(failure.id)}</strong>: <InlineText text={markCode(failure.error)} />
               </li>
             ))}
           </ul>

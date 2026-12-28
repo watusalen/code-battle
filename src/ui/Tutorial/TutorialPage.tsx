@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TUTORIAL_STEPS } from '../../workshop/tutorialSteps';
 import { CodeBlock } from '../shared/CodeBlock';
+import { InlineText } from '../shared/InlineText';
 import { SpritePreview } from '../shared/SpritePreview';
 
 const MASCOT = { sprite: { body: 'mecha', gun: 'twin' }, color: '#ff922b' } as const;
@@ -18,7 +19,6 @@ export function TutorialPage({ onOpenInWorkshop }: { readonly onOpenInWorkshop: 
       <header className="page-head">
         <div>
           <h1 className="page-title">Crie o seu primeiro robô</h1>
-          <p className="page-sub">Sete passos, de uma classe vazia a uma hierarquia de classes sua.</p>
         </div>
         <span className="sticker">
           Passo {current + 1} de {TUTORIAL_STEPS.length}
@@ -35,7 +35,9 @@ export function TutorialPage({ onOpenInWorkshop }: { readonly onOpenInWorkshop: 
         <section className="panel step-text">
           <h2>{step.title}</h2>
           {step.text.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
+            <p key={paragraph}>
+              <InlineText text={paragraph} />
+            </p>
           ))}
           <div className="step-nav">
             <button type="button" className="button" disabled={current === 0} onClick={() => setCurrent(current - 1)}>
@@ -71,7 +73,7 @@ export function TutorialPage({ onOpenInWorkshop }: { readonly onOpenInWorkshop: 
           <ul className="plain-list">
             <li>Na aba Arena, coloque o seu robô contra os quatro que vêm com o jogo e observe o painel de resultados.</li>
             <li>Mude uma coisa de cada vez (distância de recuo, potência do tiro), salve e, ao fim da batalha, clique no ícone de repetir no centro da arena: ela recomeça com a mesma seed, então dá para comparar.</li>
-            <li>Exporte o arquivo .ts e troque com colegas para disputar na mesma arena.</li>
+            <li>Exporte o arquivo <code className="inline-code">.ts</code> e troque com colegas para disputar na mesma arena.</li>
             <li>A aba Guia explica tudo o que o robô pode consultar e fazer.</li>
           </ul>
         </section>

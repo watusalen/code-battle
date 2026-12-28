@@ -76,6 +76,19 @@ code {
   font-size: 0.9em;
 }
 
+/* Code in the middle of a sentence: its own letter, colour and background, so it never reads as prose. */
+.inline-code {
+  padding: 0.1em 0.35em;
+  border: 1px solid #c3d3f7;
+  border-radius: 6px;
+  background: #eaf0fe;
+  color: #1a4fb8;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -196,10 +209,6 @@ code {
   font-size: 2.125rem;
   line-height: 1.1;
   letter-spacing: -0.01em;
-}
-
-.page-sub {
-  color: var(--muted);
 }
 
 .sticker {

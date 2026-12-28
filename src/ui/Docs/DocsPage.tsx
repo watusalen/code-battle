@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { searchGuide, type GuideHit } from './search';
 import { SPRITE_BODIES, SPRITE_GUNS } from '../../core/RobotSprite';
 import { CodeBlock } from '../shared/CodeBlock';
+import { InlineText } from '../shared/InlineText';
 import { SpritePreview } from '../shared/SpritePreview';
 import { CHIP_LABELS, displayCode, GUIDE, type ApiItem, type Block } from './guide';
 
@@ -18,7 +19,6 @@ export function DocsPage() {
       <header className="page-head">
         <div>
           <h1 className="page-title">Guia do robô</h1>
-          <p className="page-sub">O que cada coisa faz, com exemplos para copiar. Os números vêm direto das regras do jogo.</p>
         </div>
         <input className="docs-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar: aimAt, fire, radar..." aria-label="Buscar no guia" />
       </header>
@@ -64,7 +64,9 @@ function BlockView({ block }: { readonly block: Block }) {
       return (
         <>
           {block.paragraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
+            <p key={paragraph}>
+              <InlineText text={paragraph} />
+            </p>
           ))}
         </>
       );
@@ -72,7 +74,9 @@ function BlockView({ block }: { readonly block: Block }) {
       return (
         <ul className="plain-list">
           {block.items.map((item) => (
-            <li key={item}>{item}</li>
+            <li key={item}>
+              <InlineText text={item} />
+            </li>
           ))}
         </ul>
       );
@@ -82,7 +86,7 @@ function BlockView({ block }: { readonly block: Block }) {
       return (
         <div className="example">
           {block.title && <h3>{block.title}</h3>}
-          {block.text && <p>{block.text}</p>}
+          {block.text && <p><InlineText text={block.text} /></p>}
           <CodeBlock code={displayCode(block.example)} copyable />
         </div>
       );
@@ -107,7 +111,7 @@ function HitCard({ hit }: { readonly hit: GuideHit }) {
     <article className="panel api-card">
       <span className="muted small">{hit.section}</span>
       {hit.kind === 'text' ? (
-        <p>{hit.text}</p>
+        <p><InlineText text={hit.text} /></p>
       ) : (
         <>
           {hit.title && <p>{hit.title}</p>}
@@ -125,10 +129,12 @@ function ApiCard({ item, tag }: { readonly item: ApiItem; readonly tag?: string 
         {item.signature}
       </code>
       {tag && <span className="muted small">{tag}</span>}
-      <p>{item.what}</p>
+      <p>
+        <InlineText text={item.what} />
+      </p>
       {item.careful && (
         <p className="callout">
-          <b>Cuidado:</b> {item.careful}
+          <b>Cuidado:</b> <InlineText text={item.careful} />
         </p>
       )}
       {item.example && <CodeBlock code={displayCode(item.example)} copyable />}
@@ -152,7 +158,7 @@ function GuideTable({ head, rows }: Pick<Extract<Block, { type: 'table' }>, 'hea
           {rows.map((row) => (
             <tr key={row[0]}>
               {row.slice(0, columns.length).map((cell, index) => (
-                <td key={index}>{index === 0 ? <code>{cell}</code> : cell}</td>
+                <td key={index}>{index === 0 ? <code>{cell}</code> : <InlineText text={cell ?? ''} />}</td>
               ))}
             </tr>
           ))}
