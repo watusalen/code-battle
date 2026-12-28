@@ -51,13 +51,11 @@ export class Weapon {
     this.cooldownRemaining = Math.max(0, cooldownRemaining);
   }
 
-  /** Rotates the turret toward an angle and returns how many degrees are still missing. */
-  public aimToward(targetAngle: number): number {
-    const missing = normalizeAngle(targetAngle - this.aimAngle);
-    const step = clamp(missing, -this.aimBudget, this.aimBudget);
+  /** Rotates the turret. Positive is clockwise, and no tick turns it more than the turn rate. */
+  public turn(degrees: number): void {
+    const step = clamp(degrees, -this.aimBudget, this.aimBudget);
     this.aimBudget -= Math.abs(step);
     this.aimAngle = normalizeAngle(this.aimAngle + step);
-    return Math.abs(missing - step);
   }
 
   public isReady(): boolean {

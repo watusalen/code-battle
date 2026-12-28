@@ -21,28 +21,28 @@ export function faceOff<T extends Robot>(robot: T, distance: number): { robot: T
   return { robot, dummy };
 }
 
-/** Gives the robot its turn the same way the Battle does and returns how many bullets were fired. */
-export function runTurns(robot: Robot, enemy: Robot, turns: number): number {
+/** Lets the robot live for some ticks the same way the Battle does and returns how many bullets were fired. */
+export function runTicks(robot: Robot, enemies: readonly Robot[], ticks: number): number {
   let shots = 0;
-  for (let turn = 0; turn < turns; turn++) shots += robot.takeTurn(AUTHORITY, [enemy], []).length;
+  for (let tick = 0; tick < ticks; tick++) shots += robot.takeTurn(AUTHORITY, enemies).length;
   return shots;
 }
 
-/** A robot whose turn is whatever the test says: the only way to call move/turn/fire legitimately. */
+/** A robot whose run() is whatever the test says: the only way to ask for actions legitimately. */
 export class ScriptedRobot extends TrainingDummy {
   public constructor(private readonly script: (self: ScriptedRobot) => void) {
     super('Scripted');
   }
 
-  protected override executeTurn(): void {
+  public override run(): void {
     this.script(this);
   }
 }
 
-/** Deploys a scripted robot at the center, (0, 0), facing east and runs one turn with the given script. */
+/** Deploys a scripted robot at the center, (0, 0), facing east and lets it live for one tick with the given run(). */
 export function playTurn(script: (self: ScriptedRobot) => void): { robot: ScriptedRobot; bullets: number } {
   const robot = deployAt(new ScriptedRobot(script), 0, 0);
-  return { robot, bullets: robot.takeTurn(AUTHORITY, [], []).length };
+  return { robot, bullets: robot.takeTurn(AUTHORITY, []).length };
 }
 
 /**

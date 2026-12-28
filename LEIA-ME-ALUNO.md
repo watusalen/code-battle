@@ -36,11 +36,15 @@ Os robôs ficam salvos no navegador em que você os criou, e somem se você limp
 2. Clique em **Exportar**: o navegador baixa um arquivo `.ts` com o nome da sua classe.
 3. Envie esse arquivo para o professor.
 
+## Robôs feitos antes da mudança
+
+O método `executeTurn()` não existe mais. Se o seu robô usa esse método, passe o que ele faz normalmente para o `run()` e o que ele faz ao ver um inimigo para o `onScannedRobot()`. O Tutorial mostra os dois.
+
 ## Regras para o robô ser aceito
 
-- Todos os robôs recebem o mesmo equipamento (arma, radar e motor). O que decide a batalha é a sua **estratégia**.
+- Todos os robôs recebem o mesmo equipamento (arma, radar e motor). O que decide a batalha é o **comportamento** que você escreve.
 - Troque o texto de `getName()` por um nome **só seu**: se dois robôs tiverem o mesmo nome, ninguém consegue distingui-los na arena.
-- O robô precisa decidir cada turno quase na hora (um turno normal leva menos de 1 milissegundo). Se travar, ou se demorar mais de 0,12 segundo em vários turnos, ele é desligado.
+- O código do robô precisa responder quase na hora. Se travar, ou se demorar mais de 0,12 segundo várias vezes, ele é desligado.
 - Não use `eval`, `Function` nem `import()` no código do robô: o arquivo é recusado.
 - Só vale o arquivo que passou em "Salvar e validar" sem erros.
 - Exporte sempre, para não perder o trabalho: o navegador guarda os robôs só neste computador.

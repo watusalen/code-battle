@@ -10,7 +10,7 @@ interface Waiting {
 
 export const LOAD_TIMEOUT_MS = 4000;
 export const TURN_TIMEOUT_MS = 500;
-/** A decision slower than this is a "slow turn"; too many of them and the robot is shut down, so nobody drags the battle down. */
+/** An answer slower than this is a slow one; too many of them and the robot is shut down, so nobody drags the battle down. */
 export const SLOW_TURN_MS = 120;
 export const MAX_SLOW_TURNS = 5;
 const MAX_MESSAGE_LENGTH = 300;
@@ -52,7 +52,7 @@ export class RobotBrain {
     return this.loading;
   }
 
-  /** Asks the robot what it does this turn, given what it can see. */
+  /** Asks the robot what it does now, given what has just happened to it. */
   public async decide(input: TurnInput): Promise<readonly RobotCommand[]> {
     await this.identify();
     const id = this.nextTurnId++;
@@ -60,7 +60,7 @@ export class RobotBrain {
     const reply = await this.ask(id, TURN_TIMEOUT_MS, () => this.transport?.post({ type: 'turn', id, input }));
     if (reply.type !== 'commands' || reply.id !== id) throw this.fail('O robô respondeu algo inesperado.');
     if (Date.now() - startedAt > SLOW_TURN_MS && ++this.slowTurns > MAX_SLOW_TURNS) {
-      throw this.fail(`O robô demorou mais de ${SLOW_TURN_MS} ms para decidir em mais de ${MAX_SLOW_TURNS} turnos.`);
+      throw this.fail(`O robô demorou mais de ${SLOW_TURN_MS} ms para reagir mais de ${MAX_SLOW_TURNS} vezes.`);
     }
     return reply.commands;
   }

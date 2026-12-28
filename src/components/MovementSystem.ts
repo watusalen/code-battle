@@ -1,6 +1,6 @@
 import { InvalidRobotConfigurationError } from '../core/errors';
+import { TICKS_PER_SECOND } from '../core/GameRules';
 import { Position } from '../core/Position';
-import type { IMovable } from '../interfaces/IMovable';
 import { clamp, normalizeAngle } from '../utils/math';
 
 export interface MovementConfig {
@@ -12,10 +12,10 @@ export interface MovementConfig {
 
 /**
  * Component: owns where a robot is and how fast it may move.
- * A per-turn budget enforces the speed limits: calling move() many times in the
- * same turn gets a robot no further (and Robot.takeTurn() is the only way to start a turn).
+ * A budget per tick enforces the speed limits: calling move() many times in the
+ * same tick gets a robot no further (and only the Battle can start a tick).
  */
-export class MovementSystem implements IMovable {
+export class MovementSystem {
   private position: Position = new Position(0, 0);
   private heading: number = 0;
   private moveBudget: number = 0;
@@ -67,9 +67,9 @@ export class MovementSystem implements IMovable {
     return this.heading;
   }
 
-  /** Signed distance travelled in the previous turn: the same value for everybody during the whole tick. */
+  /** Signed distance per second, measured in the previous tick: the same value for everybody during the whole tick. */
   public getSpeed(): number {
-    return this.distanceLastTurn;
+    return this.distanceLastTurn * TICKS_PER_SECOND;
   }
 
   public getConfig(): MovementConfig {

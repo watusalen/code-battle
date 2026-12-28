@@ -1,3 +1,4 @@
+import { Behavior, type Action, type Track } from '../components/Behavior';
 import { MovementSystem, type MovementConfig } from '../components/MovementSystem';
 import { Radar, type RadarContact } from '../components/Radar';
 import { Weapon, type WeaponConfig } from '../components/Weapon';
@@ -5,18 +6,20 @@ import type { IDamageable } from '../interfaces/IDamageable';
 import type { IDetectable } from '../interfaces/IDetectable';
 import type { IMovable } from '../interfaces/IMovable';
 import type { IShootable } from '../interfaces/IShootable';
-import { normalizeAngle, toRadians } from '../utils/math';
+import { clamp, normalizeAngle } from '../utils/math';
 import type { Arena } from './Arena';
 import type { Bullet } from './Bullet';
 import { GameError, InvalidRobotConfigurationError, OutOfTurnError, RobotDestroyedError, RobotNotDeployedError } from './errors';
-import { STANDARD_EQUIPMENT } from './GameRules';
+import { STANDARD_EQUIPMENT, TICKS_PER_SECOND } from './GameRules';
 import { Position } from './Position';
+import { EVENT_PRIORITY, LATEST_ONLY, type BulletContact, type RobotEvent, type TargetContact, type WallContact } from './RobotEvents';
 import { DEFAULT_APPEARANCE, sanitizeAppearance, type RobotAppearance, type RobotSprite } from './RobotSprite';
 
 export interface LoadoutSummary {
   readonly weapon: WeaponConfig;
   readonly movement: MovementConfig;
   readonly radarRange: number;
+  readonly radarArc: number;
 }
 
 /** Everything about a robot that changes during a battle and that its own code may read. */
@@ -28,11 +31,20 @@ export interface RobotState {
   readonly heading: number;
   readonly aimAngle: number;
   readonly weaponCooldown: number;
-  readonly collided: boolean;
 }
+
+/** The smallest things a robot does, each one at most as far as a single tick allows. */
+export type RobotCommand =
+  | { readonly type: 'move' | 'turn' | 'gun' | 'fire'; readonly value: number }
+  | { readonly type: 'status'; readonly text: string };
 
 const MAX_LABEL_LENGTH = 18;
 const MAX_DESCRIPTION_LENGTH = 200;
+const MAX_STATUS_LENGTH = 60;
+/** Asking for more than this at once is always a loop that never ends. */
+export const MAX_ACTIONS_AT_ONCE = 100;
+/** Angles and distances smaller than this are leftovers of the arithmetic. */
+const NEGLIGIBLE = 1e-6;
 
 /** Kept outside the class so that no robot can reach it and forge an id. */
 let nextRobotId = 1;
@@ -55,7 +67,9 @@ function cosmetic<T>(read: () => T, fallback: T): T {
 /**
  * The abstract base of every robot.
  * It implements everything robots have in common (health, energy, moving, shooting, taking damage)
- * and leaves the decision of WHAT to do each turn to the subclasses.
+ * and leaves the behaviour to the subclasses, as in Robocode: run() is what the robot normally does,
+ * and the on...() methods are how it reacts to what happens. The actions they ask for unfold over
+ * time (see Behavior), so a strategy never has to think about the ticks of the engine.
  *
  * State lives in `#private` fields: unlike the `private` keyword, which TypeScript only checks at
  * compile time, these are enforced by JavaScript itself, so not even code written in the in-game
@@ -66,10 +80,7 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
   public static readonly MAX_ENERGY = 100;
   public static readonly RADIUS = 18;
   public static readonly ENERGY_REGEN_PER_TICK = 0.12;
-  private static readonly AIM_TOLERANCE_DEGREES = 2;
-  /** A bullet must be this close to be reported by findIncomingBullet(). */
-  public static readonly DODGE_RANGE = 32;
-  private static readonly STRAFE_FLIP_TURNS = 90;
+  private static readonly STRAFE_FLIP_TICKS = 90;
   private static readonly ESCAPE_OFFSETS: readonly number[] = Object.freeze([0, 30, -30, 60, -60, 90, -90, 135, -135, 180]);
 
   // Encapsulated state: only the methods of this class can touch it.
@@ -79,22 +90,24 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
   #energy: number = Robot.MAX_ENERGY;
   #status: string = 'Aguardando posicionamento';
   #arena: Arena | null = null;
-  #enemies: readonly RadarContact[] = [];
-  #incomingBullets: readonly RadarContact[] = [];
   #firedBullets: Bullet[] = [];
-  #collided: boolean = false;
-  #collidedLastTurn: boolean = false;
-  #turnCount: number = 0;
+  /** What happened since the last tick, and what is waiting for a reaction of the same kind to finish. */
+  #events: RobotEvent[] = [];
+  #waiting: RobotEvent[] = [];
+  #tickCount: number = 0;
+  #actionsAsked: number = 0;
+  #lastStrafeFlip: number = 0;
   #strafeDirection: number = 1;
   #takingTurn: boolean = false;
   #authority: object | null = null;
   #identity: RobotIdentity | null = null;
 
-  // Composition: a robot HAS a weapon, a radar and a movement system.
+  // Composition: a robot HAS a weapon, a radar, a movement system and a behaviour in progress.
   // The application decides which ones (GameRules); every robot gets the same.
   readonly #weapon: Weapon = new Weapon(STANDARD_EQUIPMENT.weapon);
-  readonly #radar: Radar = new Radar(STANDARD_EQUIPMENT.radarRange);
+  readonly #radar: Radar = new Radar(STANDARD_EQUIPMENT.radarRange, STANDARD_EQUIPMENT.radarArc);
   readonly #movement: MovementSystem = new MovementSystem(STANDARD_EQUIPMENT.movement);
+  readonly #behavior: Behavior = new Behavior();
 
   public constructor(callsign?: string) {
     if (callsign !== undefined && callsign.trim() === '') {
@@ -108,9 +121,21 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
   // The contract every robot must fulfil
   // ---------------------------------------------------------------------------
 
-  /** The robot's brain: runs once per tick, inside takeTurn(). Every subclass decides differently. */
-  protected abstract executeTurn(): void;
+  /** What the robot does when nothing else is going on. When its actions are finished it starts over, by itself. */
+  public abstract run(): void;
   public abstract getName(): string;
+
+  // Reactions: optional overrides, called when something happens. By default a robot ignores everything.
+
+  /** An enemy is in front of the radar, which looks where the gun points. */
+  public onScannedRobot(_enemy: RadarContact): void {}
+  public onHitByBullet(_bullet: BulletContact): void {}
+  public onHitWall(_wall: WallContact): void {}
+  public onHitRobot(_enemy: RadarContact): void {}
+  /** A bullet of this robot hit somebody. */
+  public onBulletHit(_target: TargetContact): void {}
+  public onBulletMissed(): void {}
+  public onRobotDeath(_label: string): void {}
 
   /** Optional overrides: looks and description. They never affect the simulation. */
   public getColor(): string {
@@ -145,13 +170,13 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
   }
 
   /**
-   * A turn has three fixed steps: start (reset the limits, recharge), sense (look at the arena) and
-   * act (run the strategy). In a battle every robot starts, then every robot senses, and only then
-   * does anyone act, so nobody gains from being first in the list.
+   * A tick has three fixed steps: start (reset the limits, recharge), sense (look at the arena) and
+   * act (go on with the behaviour). In a battle every robot starts, then every robot senses, and only
+   * then does anyone act, so nobody gains from being first in the list.
    */
-  public takeTurn(authority: object, enemies: readonly IDetectable[], projectiles: readonly IDetectable[]): Bullet[] {
+  public takeTurn(authority: object, enemies: readonly IDetectable[]): Bullet[] {
     this.startTurn(authority);
-    this.sense(authority, enemies, projectiles);
+    this.sense(authority, enemies);
     return this.act(authority);
   }
 
@@ -160,27 +185,34 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
     this.#movement.beginTurn();
     this.#weapon.beginTurn();
     this.#energy = Math.min(Robot.MAX_ENERGY, this.#energy + Robot.ENERGY_REGEN_PER_TICK);
-    this.#collidedLastTurn = this.#collided;
-    this.#collided = false;
-    this.#turnCount++;
+    this.#tickCount++;
   }
 
-  public sense(authority: object, enemies: readonly IDetectable[], projectiles: readonly IDetectable[]): void {
+  public sense(authority: object, enemies: readonly IDetectable[]): void {
     this.#requireTurnRights(authority);
-    this.#enemies = this.#radar.scan(this.getPosition(), enemies);
-    this.#incomingBullets = this.#radar.scan(this.getPosition(), projectiles);
+    const [enemy] = this.#radar.scan(this.getPosition(), this.#weapon.getAimAngle(), enemies);
+    if (enemy) this.notify(authority, { type: 'scannedRobot', enemy });
+  }
+
+  /** Tells the robot that something happened. It reacts the next time it acts. */
+  public notify(authority: object, event: RobotEvent): void {
+    this.#requireAuthority(authority, 'avisar');
+    this.#events.push(event);
   }
 
   /**
-   * Template Method: the frame of the turn is fixed here and only executeTurn() varies.
+   * Template Method: the frame of the tick is fixed here and only the behaviour varies.
    * Because the robot can act only while this method is running, a strategy cannot
-   * give itself extra turns, extra movement or a free reload.
+   * give itself extra time, extra movement or a free reload.
    */
   public act(authority: object): Bullet[] {
     this.#requireTurnRights(authority);
+    const events = this.#events;
+    this.#events = [];
+    this.#actionsAsked = 0;
     this.#takingTurn = true;
     try {
-      this.executeTurn();
+      this.live(events);
     } finally {
       this.#takingTurn = false;
     }
@@ -188,6 +220,22 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
     const bullets = this.#firedBullets;
     this.#firedBullets = [];
     return bullets;
+  }
+
+  /** One moment in the robot's life: react to what happened, then let the body and the gun work. */
+  protected live(events: readonly RobotEvent[]): void {
+    if (events.some(({ type }) => type === 'hitWall' || type === 'hitRobot')) {
+      this.#behavior.interruptMovement();
+      this.#flipStrafe();
+    }
+    this.#react(events);
+    if (!this.#behavior.isBusyWith('run')) this.#behavior.write('run', 0, () => this.run());
+    this.#behavior.advance('body');
+    this.#behavior.advance('gun');
+  }
+
+  protected getEvents(): readonly RobotEvent[] {
+    return this.#events;
   }
 
   /**
@@ -216,7 +264,6 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
       heading: this.getHeading(),
       aimAngle: this.#weapon.getAimAngle(),
       weaponCooldown: this.#weapon.getCooldownRemaining(),
-      collided: this.#collidedLastTurn,
     };
   }
 
@@ -228,7 +275,6 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
     this.#energy = state.energy;
     this.#movement.placeAt(new Position(state.x, state.y), state.heading);
     this.#weapon.restore(state.aimAngle, state.weaponCooldown);
-    this.#collidedLastTurn = state.collided;
   }
 
   /** Called by the collision rules when a wall or another robot pushes this one. */
@@ -236,35 +282,97 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
     this.#requireAuthority(authority, 'empurrar');
     this.#forbidDuringTurn('ser empurrado');
     this.#movement.relocate(correctedPosition);
-    this.#collided = true;
   }
 
   // ---------------------------------------------------------------------------
   // Shared actions: inherited by every subclass
   // ---------------------------------------------------------------------------
 
-  public move(distance: number): void {
-    this.#ensureOperational('se mover');
-    this.#movement.move(distance);
+  public ahead(distance: number): void {
+    let left = Robot.#numberFor('ahead', distance);
+    this.#add('body', {
+      moves: true,
+      step: () => {
+        if (Math.abs(left) < NEGLIGIBLE) return 'skipped';
+        left -= this.#moveBy(left);
+        return Math.abs(left) < NEGLIGIBLE ? 'done' : 'working';
+      },
+    });
   }
 
-  public turn(degrees: number): void {
-    this.#ensureOperational('girar');
-    this.#movement.turn(degrees);
+  public back(distance: number): void {
+    this.ahead(-Robot.#numberFor('back', distance));
+  }
+
+  public turnRight(degrees: number): void {
+    let left = Robot.#numberFor('turnRight', degrees);
+    this.#add('body', {
+      step: () => {
+        if (Math.abs(left) < NEGLIGIBLE) return 'skipped';
+        left -= this.#turnBy(left);
+        return Math.abs(left) < NEGLIGIBLE ? 'done' : 'working';
+      },
+    });
+  }
+
+  public turnLeft(degrees: number): void {
+    this.turnRight(-Robot.#numberFor('turnLeft', degrees));
+  }
+
+  /** Turns the body to an absolute angle, the short way round. */
+  public turnTo(angle: number): void {
+    const target = Robot.#numberFor('turnTo', angle);
+    this.#add('body', {
+      step: () => {
+        const missing = normalizeAngle(target - this.getHeading());
+        if (Math.abs(missing) < NEGLIGIBLE) return 'skipped';
+        return Math.abs(missing - this.#turnBy(missing)) < NEGLIGIBLE ? 'done' : 'working';
+      },
+    });
+  }
+
+  public turnGunRight(degrees: number): void {
+    let left = Robot.#numberFor('turnGunRight', degrees);
+    this.#add('gun', {
+      step: () => {
+        if (Math.abs(left) < NEGLIGIBLE) return 'skipped';
+        left -= this.#turnGunBy(left);
+        return Math.abs(left) < NEGLIGIBLE ? 'done' : 'working';
+      },
+    });
+  }
+
+  public turnGunLeft(degrees: number): void {
+    this.turnGunRight(-Robot.#numberFor('turnGunLeft', degrees));
+  }
+
+  /** Turns the gun to an absolute angle, the short way round. */
+  public turnGunTo(angle: number): void {
+    const target = Robot.#numberFor('turnGunTo', angle);
+    this.#addAim(() => target);
+  }
+
+  /** Turns the gun to a point, wherever the robot is by then. Accepts a radar contact too. */
+  public aimAt(target: Position | RadarContact): void {
+    const { x, y } = 'position' in target ? target.position : target;
+    const point = new Position(Robot.#numberFor('aimAt', x), Robot.#numberFor('aimAt', y));
+    this.#addAim(() => this.getPosition().angleTo(point));
   }
 
   public canFire(power: number): boolean {
     return this.#takingTurn && Weapon.isValidPower(power) && this.#weapon.isReady() && this.#energy >= this.#weapon.energyCost(power);
   }
 
-  public fire(power: number): boolean {
-    const cost = this.#weapon.energyCost(power);
-    this.#ensureOperational('atirar');
-    if (!this.canFire(power)) return false;
-    this.#energy -= cost;
-    const muzzle = this.getPosition().translate(this.#weapon.getAimAngle(), Robot.RADIUS);
-    this.#firedBullets.push(this.#weapon.fire(this.#id, muzzle, power));
-    return true;
+  public fire(power: number): void {
+    // An impossible power is reported here, at the line of the strategy that asked for it.
+    this.#weapon.energyCost(power);
+    this.#add('gun', {
+      instant: true,
+      step: () => {
+        if (this.canFire(power)) this.perform({ type: 'fire', value: power });
+        return 'skipped';
+      },
+    });
   }
 
   public receiveDamage(amount: number): void {
@@ -339,6 +447,7 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
       weapon: { ...this.#weapon.getConfig() },
       movement: { ...this.#movement.getConfig() },
       radarRange: this.#radar.getRange(),
+      radarArc: this.#radar.getArc(),
     };
   }
 
@@ -347,38 +456,13 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
   // ---------------------------------------------------------------------------
 
   protected setStatus(status: string): void {
-    this.#status = String(status).slice(0, 60);
+    this.#ask('mudar o texto');
+    this.perform({ type: 'status', text: String(status).slice(0, MAX_STATUS_LENGTH) });
   }
 
-  protected getEnemies(): readonly RadarContact[] {
-    return this.#enemies;
-  }
-
-  protected getNearestEnemy(): RadarContact | undefined {
-    return this.#enemies[0];
-  }
-
-  protected getWeakestEnemy(): RadarContact | undefined {
-    return this.#enemies.reduce<RadarContact | undefined>(
-      (weakest, enemy) => (weakest && weakest.strength <= enemy.strength ? weakest : enemy),
-      undefined,
-    );
-  }
-
-  protected getIncomingBullets(): readonly RadarContact[] {
-    return this.#incomingBullets;
-  }
-
-  protected getTurnCount(): number {
-    return this.#turnCount;
-  }
-
-  protected getMaxSpeed(): number {
-    return this.#movement.getConfig().maxSpeed;
-  }
-
-  protected hasCollided(): boolean {
-    return this.#collidedLastTurn;
+  /** Seconds since the battle began. */
+  protected getTime(): number {
+    return this.#tickCount / TICKS_PER_SECOND;
   }
 
   /** The length of a side of the arena (it is a square, centered on (0, 0)). */
@@ -386,34 +470,28 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
     return this.#requireArena('consultar a arena').getSize();
   }
 
-  /** Rotates the turret toward a point. Returns true once the weapon is lined up. */
-  protected aimAt(target: Position): boolean {
-    return this.aimToward(this.getPosition().angleTo(target)) <= Robot.AIM_TOLERANCE_DEGREES;
-  }
-
-  /** Rotates the turret toward an absolute angle and returns how many degrees are still missing. */
-  protected aimToward(angle: number): number {
-    this.#ensureOperational('mirar');
-    return this.#weapon.aimToward(angle);
-  }
-
   /** Leads a moving target: where it will be when a bullet fired now arrives. */
   protected predictPosition(target: RadarContact): Position {
-    const ticksToImpact = target.distance / this.#weapon.getConfig().bulletSpeed;
-    return target.position.translate(target.heading, target.speed * ticksToImpact);
+    const secondsToImpact = target.distance / (this.#weapon.getConfig().bulletSpeed * TICKS_PER_SECOND);
+    return target.position.translate(target.heading, target.speed * secondsToImpact);
   }
 
-  /** Turns the body toward an absolute angle, as far as this turn allows. */
-  protected turnToward(angle: number): void {
-    this.turn(normalizeAngle(angle - this.getHeading()));
-  }
-
-  /** Travels in a direction, reversing instead of turning around when that is quicker. */
+  /** Travels in a direction, turning while it moves and reversing instead of turning around when that is quicker. */
   protected drive(direction: number, distance: number): void {
-    const offset = normalizeAngle(direction - this.getHeading());
-    const reverse = Math.abs(offset) > 90;
-    this.turn(reverse ? normalizeAngle(offset + 180) : offset);
-    this.move(reverse ? -distance : distance);
+    const target = Robot.#numberFor('drive', direction);
+    let left = Math.abs(Robot.#numberFor('drive', distance));
+    let reverse: boolean | null = null;
+    this.#add('body', {
+      moves: true,
+      step: () => {
+        if (left < NEGLIGIBLE) return 'skipped';
+        const offset = normalizeAngle(target - this.getHeading());
+        reverse ??= Math.abs(offset) > 90;
+        this.#turnBy(reverse ? normalizeAngle(offset + 180) : offset);
+        left -= Math.abs(this.#moveBy(reverse ? -left : left));
+        return left < NEGLIGIBLE ? 'done' : 'working';
+      },
+    });
   }
 
   /** Picks the direction closest to `preferred` that does not run into a wall. */
@@ -426,57 +504,141 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
     return normalizeAngle(open ?? position.angleTo(arena.getCenter()));
   }
 
-  protected retreatFrom(enemy: RadarContact): void {
-    this.drive(this.findOpenHeading(enemy.bearing + 180), this.getMaxSpeed());
+  protected retreatFrom(enemy: RadarContact, distance: number): void {
+    this.drive(this.findOpenHeading(enemy.bearing + 180), distance);
   }
 
   /** Circles around an enemy, changing direction after a collision or every few seconds. */
-  protected strafeAround(enemy: RadarContact, speed: number): void {
-    if (this.#collidedLastTurn || this.#turnCount % Robot.STRAFE_FLIP_TURNS === 0) {
-      this.#strafeDirection = -this.#strafeDirection;
+  protected strafeAround(enemy: RadarContact, distance: number): void {
+    if (this.#tickCount - this.#lastStrafeFlip >= Robot.STRAFE_FLIP_TICKS) this.#flipStrafe();
+    this.drive(this.findOpenHeading(enemy.bearing + 90 * this.#strafeDirection), distance);
+  }
+
+  /** Leaves the line of fire sideways, so that the next bullet on the same path misses. */
+  protected evade(bullet: BulletContact, distance: number): void {
+    this.drive(this.findOpenHeading(bullet.heading + 90 * this.#strafeDirection), distance);
+  }
+
+  /**
+   * Does one small thing, right now, within the limits of the tick. Every action of a strategy ends up
+   * here, so a copy of the robot that runs somewhere else only has to write these down.
+   */
+  protected perform(command: RobotCommand): void {
+    this.#ensureOperational('agir');
+    switch (command.type) {
+      case 'move':
+        return this.#movement.move(command.value);
+      case 'turn':
+        return this.#movement.turn(command.value);
+      case 'gun':
+        return this.#weapon.turn(command.value);
+      case 'fire':
+        return this.#shoot(command.value);
+      case 'status':
+        this.#status = String(command.text).slice(0, MAX_STATUS_LENGTH);
     }
-    this.drive(this.findOpenHeading(enemy.bearing + 90 * this.#strafeDirection), speed);
-  }
-
-  /** Nearest bullet whose path crosses this robot, if any. */
-  protected findIncomingBullet(): RadarContact | undefined {
-    return this.#incomingBullets.find(
-      (bullet) => bullet.distance <= Robot.DODGE_RANGE && Math.abs(this.#sideOfPath(bullet)) < Robot.RADIUS * 2 && this.#isAhead(bullet),
-    );
-  }
-
-  /** Sidesteps perpendicular to the bullet's path, toward the side the robot is already on. */
-  protected evade(bullet: RadarContact): void {
-    const side = this.#sideOfPath(bullet) >= 0 ? 1 : -1;
-    this.drive(this.findOpenHeading(bullet.heading + 90 * side), this.getMaxSpeed());
-  }
-
-  /** Default behaviour when the radar is empty: head for the center while sweeping the turret. */
-  protected searchForEnemies(): void {
-    this.setStatus('Procurando inimigos');
-    const center = this.#requireArena('procurar').getCenter();
-    const position = this.getPosition();
-    if (position.distanceTo(center) > Robot.RADIUS * 3) {
-      this.drive(position.angleTo(center), this.getMaxSpeed());
-    }
-    this.aimToward(this.#weapon.getAimAngle() + this.#weapon.getConfig().turnRate);
   }
 
   // ---------------------------------------------------------------------------
   // Private helpers: invisible even to subclasses
   // ---------------------------------------------------------------------------
 
-  /** Signed lateral distance from the bullet's path (positive = clockwise side). */
-  #sideOfPath(bullet: RadarContact): number {
-    const radians = toRadians(bullet.heading);
-    const position = this.getPosition();
-    return Math.cos(radians) * (position.y - bullet.position.y) - Math.sin(radians) * (position.x - bullet.position.x);
+  static #numberFor(method: string, value: number): number {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new GameError(`${method}() precisa de um número (recebeu: ${String(value)}).`);
+    }
+    return value;
   }
 
-  #isAhead(bullet: RadarContact): boolean {
-    const radians = toRadians(bullet.heading);
-    const position = this.getPosition();
-    return Math.cos(radians) * (position.x - bullet.position.x) + Math.sin(radians) * (position.y - bullet.position.y) > 0;
+  /** Calls the reaction to each event, unless that same reaction is still in progress: then the news waits. */
+  #react(events: readonly RobotEvent[]): void {
+    const replaced = new Set(events.map(({ type }) => type).filter((type) => LATEST_ONLY.has(type)));
+    const pending = [...this.#waiting.filter(({ type }) => !replaced.has(type)), ...events];
+    pending.sort((a, b) => EVENT_PRIORITY[b.type] - EVENT_PRIORITY[a.type]);
+    this.#waiting = [];
+    for (const event of pending) {
+      if (!this.#behavior.isBusyWith(event.type)) {
+        this.#behavior.write(event.type, EVENT_PRIORITY[event.type], () => this.#call(event));
+      } else if (event.type !== 'scannedRobot') {
+        // What the radar saw gets old at once, and it will look again anyway.
+        this.#waiting.push(event);
+      }
+    }
+  }
+
+  #call(event: RobotEvent): void {
+    switch (event.type) {
+      case 'scannedRobot':
+        return this.onScannedRobot(event.enemy);
+      case 'hitRobot':
+        return this.onHitRobot(event.enemy);
+      case 'hitWall':
+        return this.onHitWall(event.wall);
+      case 'hitByBullet':
+        return this.onHitByBullet(event.bullet);
+      case 'bulletHit':
+        return this.onBulletHit(event.target);
+      case 'bulletMissed':
+        return this.onBulletMissed();
+      case 'robotDeath':
+        return this.onRobotDeath(event.label);
+    }
+  }
+
+  #flipStrafe(): void {
+    this.#strafeDirection = -this.#strafeDirection;
+    this.#lastStrafeFlip = this.#tickCount;
+  }
+
+  #ask(action: string): void {
+    this.#ensureOperational(action);
+    if (++this.#actionsAsked > MAX_ACTIONS_AT_ONCE) {
+      throw new GameError(`O robô pediu ações demais de uma vez (o máximo é ${MAX_ACTIONS_AT_ONCE}). O run() já se repete sozinho: não use while (true).`);
+    }
+  }
+
+  #add(track: Track, action: Action): void {
+    this.#ask('agir');
+    this.#behavior.add(track, action);
+  }
+
+  /** Holding the aim takes the gun's time even when it is already there, so nothing else moves it meanwhile. */
+  #addAim(angle: () => number): void {
+    this.#add('gun', {
+      step: () => {
+        const missing = normalizeAngle(angle() - this.#weapon.getAimAngle());
+        return Math.abs(missing - this.#turnGunBy(missing)) < NEGLIGIBLE ? 'done' : 'working';
+      },
+    });
+  }
+
+  #moveBy(distance: number): number {
+    const { maxSpeed } = this.#movement.getConfig();
+    const value = clamp(distance, -maxSpeed, maxSpeed);
+    this.perform({ type: 'move', value });
+    return value;
+  }
+
+  #turnBy(degrees: number): number {
+    const { maxTurnRate } = this.#movement.getConfig();
+    const value = clamp(degrees, -maxTurnRate, maxTurnRate);
+    if (value !== 0) this.perform({ type: 'turn', value });
+    return value;
+  }
+
+  #turnGunBy(degrees: number): number {
+    const { turnRate } = this.#weapon.getConfig();
+    const value = clamp(degrees, -turnRate, turnRate);
+    if (value !== 0) this.perform({ type: 'gun', value });
+    return value;
+  }
+
+  #shoot(power: number): void {
+    const cost = this.#weapon.energyCost(power);
+    if (!this.canFire(power)) return;
+    this.#energy -= cost;
+    const muzzle = this.getPosition().translate(this.#weapon.getAimAngle(), Robot.RADIUS);
+    this.#firedBullets.push(this.#weapon.fire(this.#id, muzzle, power));
   }
 
   /**
@@ -499,10 +661,10 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
   }
 
   #requireTurnRights(authority: object): void {
-    if (!this.isAlive()) throw new RobotDestroyedError(this.getLabel(), 'jogar um turno');
-    this.#requireArena('jogar um turno');
-    this.#requireAuthority(authority, 'dar um turno');
-    this.#forbidDuringTurn('começar outro turno');
+    if (!this.isAlive()) throw new RobotDestroyedError(this.getLabel(), 'agir');
+    this.#requireArena('agir');
+    this.#requireAuthority(authority, 'fazê-lo agir');
+    this.#forbidDuringTurn('agir de novo');
   }
 
   #ensureOperational(action: string): void {
@@ -513,7 +675,7 @@ export abstract class Robot implements IDamageable, IMovable, IShootable, IDetec
 
   /** Blocks the lifecycle calls a strategy could abuse from inside its own turn. */
   #forbidDuringTurn(action: string): void {
-    if (this.#takingTurn) throw new GameError(`${this.getLabel()} não pode ${action} no meio do próprio turno.`);
+    if (this.#takingTurn) throw new GameError(`${this.getLabel()} não pode ${action} no meio da própria ação.`);
   }
 
   #requireArena(action: string): Arena {

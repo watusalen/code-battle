@@ -4,6 +4,16 @@ export interface TutorialStep {
   readonly code: string;
 }
 
+const LOOKS = `
+  getColor(): string {
+    return '#ff922b';
+  }
+
+  getSprite(): RobotSprite {
+    return { body: 'mecha', gun: 'twin' };
+  }
+`;
+
 const header = (body: string) => `class Cacador extends Robot {
   getName(): string {
     return 'Caçador';
@@ -16,12 +26,14 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
     title: '1. A menor classe possível',
     text: [
-      'Todo robô é uma classe que estende `Robot`. A classe base já sabe se mover, atirar, levar dano e usar o radar: você herda tudo isso.',
-      'Só dois métodos são obrigatórios: `getName()`, que diz como o robô se chama, e `executeTurn()`, que é chamado uma vez por turno e decide o que fazer. Este robô ainda não faz nada.',
+      'Todo robô é uma classe que estende `Robot`. A classe base já sabe andar, atirar, levar dano e usar o radar: você herda tudo isso.',
+      'Só dois métodos são obrigatórios: `getName()`, que diz como o robô se chama, e `run()`, que diz o que ele faz normalmente. Quando o `run()` termina, ele recomeça sozinho.',
+      'Este robô anda para a frente e vira à direita, sem parar: ele faz um quadrado.',
     ],
     code: header(`
-  protected executeTurn(): void {
-    this.setStatus('Pensando...');
+  run(): void {
+    this.ahead(100);
+    this.turnRight(90);
   }
 `),
   },
@@ -29,136 +41,99 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: '2. Cor e aparência',
     text: [
       '`getColor()` e `getSprite()` são opcionais e puramente estéticos: escolha o corpo (`tank`, `bolota` ou `mecha`) e a arma (`blaster`, `cannon`, `rifle` ou `twin`) que quiser. Nenhuma combinação deixa o robô mais forte.',
-      'Todos os robôs recebem do jogo o mesmo equipamento. O que diferencia o seu é só a estratégia.',
+      'Todos os robôs recebem do jogo o mesmo equipamento. O que diferencia o seu é só o comportamento.',
     ],
-    code: header(`
-  getColor(): string {
-    return '#ff922b';
-  }
-
-  getSprite(): RobotSprite {
-    return { body: 'mecha', gun: 'twin' };
-  }
-
-  protected executeTurn(): void {
-    this.setStatus('Pensando...');
+    code: header(`${LOOKS}
+  run(): void {
+    this.ahead(100);
+    this.turnRight(90);
   }
 `),
   },
   {
     title: '3. Enxergar, mirar e atirar',
     text: [
-      'O radar entrega contatos: `getNearestEnemy()` devolve o inimigo mais próximo (ou `undefined`, se não houver nenhum ao alcance). Cada contato traz posição, distância, direção e vida.',
-      '`aimAt(posição)` gira a arma um pouco por turno e devolve `true` quando ela está alinhada. `fire(potência)` aceita de 0.5 a 3: quanto maior, mais dano e mais energia gasta.',
-      'Sem inimigo no radar, `searchForEnemies()` leva o robô para o centro girando a arma.',
+      'O radar olha para onde a arma aponta. Por isso, para procurar inimigos, o robô gira a arma: `turnGunRight(360)` dá uma volta completa.',
+      'Quando o radar vê alguém, o jogo chama o método `onScannedRobot()` e entrega o inimigo que foi visto. Isso é uma reação: você escreve o que fazer, e o jogo chama na hora certa.',
+      '`aimAt(posição)` aponta a arma e `fire(potência)` atira. A potência vai de 0.5 a 3: quanto maior, mais dano e mais energia gasta.',
     ],
-    code: header(`
-  getColor(): string {
-    return '#ff922b';
+    code: header(`${LOOKS}
+  run(): void {
+    this.setStatus('Procurando');
+    this.turnGunRight(360);
   }
 
-  getSprite(): RobotSprite {
-    return { body: 'mecha', gun: 'twin' };
-  }
-
-  protected executeTurn(): void {
-    const enemy = this.getNearestEnemy();
-    if (!enemy) {
-      this.searchForEnemies();
-      return;
-    }
-
+  onScannedRobot(enemy: RadarContact): void {
     this.setStatus('Mirando em ' + enemy.label);
-    if (this.aimAt(enemy.position)) {
-      this.fire(2);
-    }
+    this.aimAt(enemy.position);
+    this.fire(2);
   }
 `),
   },
   {
-    title: '4. Movimento',
+    title: '4. Andar e procurar ao mesmo tempo',
     text: [
-      'Robô parado é alvo fácil. `strafeAround(inimigo, velocidade)` circula em volta do alvo; `retreatFrom(inimigo)` se afasta desviando das paredes.',
-      'Aqui o robô recua quando o inimigo chega perto demais e circula quando está a uma distância confortável.',
+      'Robô parado é alvo fácil. O corpo e a arma trabalham ao mesmo tempo: enquanto o corpo anda e vira, a arma gira procurando.',
+      'Se o robô bate na parede, o jogo chama `onHitWall()`. O `wall.bearing` é a direção da parede; somando 180, o robô vira para o lado contrário.',
     ],
-    code: header(`
-  getColor(): string {
-    return '#ff922b';
+    code: header(`${LOOKS}
+  run(): void {
+    this.setStatus('Procurando');
+    this.turnGunRight(360);
+    this.ahead(100);
+    this.turnRight(45);
   }
 
-  getSprite(): RobotSprite {
-    return { body: 'mecha', gun: 'twin' };
+  onScannedRobot(enemy: RadarContact): void {
+    this.setStatus('Mirando em ' + enemy.label);
+    this.aimAt(enemy.position);
+    this.fire(2);
   }
 
-  protected executeTurn(): void {
-    const enemy = this.getNearestEnemy();
-    if (!enemy) {
-      this.searchForEnemies();
-      return;
-    }
-
-    if (enemy.distance < 180) {
-      this.setStatus('Recuando de ' + enemy.label);
-      this.retreatFrom(enemy);
-    } else {
-      this.setStatus('Cercando ' + enemy.label);
-      this.strafeAround(enemy, this.getMaxSpeed());
-    }
-
-    if (this.aimAt(enemy.position)) {
-      this.fire(2);
-    }
+  onHitWall(wall: WallContact): void {
+    this.turnTo(wall.bearing + 180);
+    this.ahead(80);
   }
 `),
   },
   {
-    title: '5. Mirar onde o alvo vai estar e desviar de tiros',
+    title: '5. Mirar onde o alvo vai estar e fugir de tiros',
     text: [
       'A bala demora para chegar. `predictPosition(inimigo)` calcula onde o alvo estará quando ela chegar: mire nesse ponto em vez da posição atual.',
-      '`findIncomingBullet()` avisa quando há uma bala prestes a acertar você, e `evade(bala)` dá um passo para o lado.',
-      'Organize o código em métodos próprios, como `atirar()` abaixo: a classe é sua. Só não é permitido redefinir os métodos da classe base que são regras do jogo, como `takeTurn()` ou `receiveDamage()`.',
+      'Quando uma bala acerta o robô, o jogo chama `onHitByBullet()`. Aqui ele sai de lado com `evade()`, para a próxima não acertar.',
+      'Organize o código em métodos próprios, como `atirar()` abaixo: a classe é sua.',
     ],
-    code: header(`
-  getColor(): string {
-    return '#ff922b';
-  }
-
-  getSprite(): RobotSprite {
-    return { body: 'mecha', gun: 'twin' };
-  }
-
+    code: header(`${LOOKS}
   getStrategy(): string {
-    return 'Circula o alvo, desvia de tiros e mira na posição futura do inimigo.';
+    return 'Circula o alvo, foge dos tiros e mira na posição futura do inimigo.';
   }
 
-  protected executeTurn(): void {
-    const enemy = this.getNearestEnemy();
-    if (!enemy) {
-      this.searchForEnemies();
-      return;
-    }
+  run(): void {
+    this.setStatus('Procurando');
+    this.turnGunRight(360);
+    this.ahead(100);
+    this.turnRight(45);
+  }
 
-    const bullet = this.findIncomingBullet();
-    if (bullet) {
-      this.setStatus('Desviando!');
-      this.evade(bullet);
-    } else if (enemy.distance < 180) {
-      this.setStatus('Recuando de ' + enemy.label);
-      this.retreatFrom(enemy);
-    } else {
-      this.setStatus('Cercando ' + enemy.label);
-      this.strafeAround(enemy, this.getMaxSpeed());
-    }
-
+  onScannedRobot(enemy: RadarContact): void {
+    this.setStatus('Cercando ' + enemy.label);
     this.atirar(enemy);
+    this.strafeAround(enemy, 30);
+  }
+
+  onHitByBullet(bullet: BulletContact): void {
+    this.setStatus('Fugindo do tiro!');
+    this.evade(bullet, 60);
+  }
+
+  onHitWall(wall: WallContact): void {
+    this.turnTo(wall.bearing + 180);
+    this.ahead(80);
   }
 
   private atirar(enemy: RadarContact): void {
-    if (!this.aimAt(this.predictPosition(enemy))) return;
-    const potencia = enemy.distance < 200 ? 3 : 1.5;
-    if (this.getEnergy() > 20) {
-      this.fire(potencia);
-    }
+    this.aimAt(this.predictPosition(enemy));
+    this.fire(enemy.distance < 200 ? 3 : 1.5);
   }
 `),
   },
@@ -188,30 +163,20 @@ class Cacador extends Robot {
   getName(): string {
     return 'Caçador';
   }
-
-  getColor(): string {
-    return '#ff922b';
+${LOOKS}
+  run(): void {
+    this.turnGunRight(360);
+    this.ahead(100);
+    this.turnRight(45);
   }
 
-  getSprite(): RobotSprite {
-    return { body: 'mecha', gun: 'twin' };
-  }
-
-  protected executeTurn(): void {
-    const enemy = this.getNearestEnemy();
-    if (!enemy) {
-      this.searchForEnemies();
-      return;
+  onScannedRobot(enemy: RadarContact): void {
+    this.aimAt(this.predictPosition(enemy));
+    const potencia = this.artilheiro.escolherPotencia(enemy.distance, this.getEnergy());
+    if (potencia > 0) {
+      this.fire(potencia);
     }
-
-    this.strafeAround(enemy, this.getMaxSpeed());
-
-    if (this.aimAt(this.predictPosition(enemy))) {
-      const potencia = this.artilheiro.escolherPotencia(enemy.distance, this.getEnergy());
-      if (potencia > 0) {
-        this.fire(potencia);
-      }
-    }
+    this.strafeAround(enemy, 30);
   }
 }
 `,
@@ -219,35 +184,25 @@ class Cacador extends Robot {
   {
     title: '7. Herança e polimorfismo: sua própria hierarquia',
     text: [
-      'Você também pode criar uma classe base sua. Aqui `BaseCacador` guarda o que todo caçador faz (circular e atirar) e tem uma regra padrão para a potência do tiro, `escolherPotencia()`, que cada filho pode trocar. É o mesmo mecanismo que o jogo usa em `Robot` e nos robôs prontos.',
+      'Você também pode criar uma classe base sua. Aqui `BaseCacador` guarda o que todo caçador faz (procurar, circular e atirar) e tem uma regra padrão para a potência do tiro, `escolherPotencia()`, que cada filho pode trocar. É o mesmo mecanismo que o jogo usa em `Robot` e nos robôs prontos.',
       '`CacadorCauteloso` estende `BaseCacador`, sobrescreve `escolherPotencia()` e chama `super` para reaproveitar a regra do pai. A chamada `this.escolherPotencia()` no pai executa o método do filho: isso é polimorfismo.',
       'O jogo usa a última classe do arquivo que estende `Robot`, então o robô que entra na batalha é o `CacadorCauteloso`.',
     ],
-    code: `class BaseCacador extends Robot {
-  getColor(): string {
-    return '#ff922b';
-  }
-
-  getSprite(): RobotSprite {
-    return { body: 'mecha', gun: 'twin' };
-  }
-
+    code: `class BaseCacador extends Robot {${LOOKS}
   protected escolherPotencia(distancia: number): number {
     return distancia < 200 ? 3 : 1.5;
   }
 
-  protected executeTurn(): void {
-    const enemy = this.getNearestEnemy();
-    if (!enemy) {
-      this.searchForEnemies();
-      return;
-    }
+  run(): void {
+    this.turnGunRight(360);
+    this.ahead(100);
+    this.turnRight(45);
+  }
 
-    this.strafeAround(enemy, this.getMaxSpeed());
-
-    if (this.aimAt(this.predictPosition(enemy))) {
-      this.fire(this.escolherPotencia(enemy.distance));
-    }
+  onScannedRobot(enemy: RadarContact): void {
+    this.aimAt(this.predictPosition(enemy));
+    this.fire(this.escolherPotencia(enemy.distance));
+    this.strafeAround(enemy, 30);
   }
 }
 

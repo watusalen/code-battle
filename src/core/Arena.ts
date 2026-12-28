@@ -47,6 +47,12 @@ export class Arena {
     return new Position(clamp(position.x, -limit, limit), clamp(position.y, -limit, limit));
   }
 
+  /** The absolute angle, from a point, to the wall closest to it. */
+  public directionOfNearestWall({ x, y }: Position): number {
+    if (Math.abs(x) >= Math.abs(y)) return x >= 0 ? 0 : 180;
+    return y >= 0 ? 90 : -90;
+  }
+
   /**
    * Random starting points, away from the walls and from each other. The positions come from the
    * generator it is given, so a seeded generator gives the same points again.

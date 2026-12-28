@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Robot } from '../src/core/Robot';
-import { CONTACT_FIELDS, ROBOT_METHODS, suggestMembers } from '../src/ui/Workshop/robotApi';
+import { CONTACT_FIELDS, REACTIONS, ROBOT_METHODS, suggestMembers } from '../src/ui/Workshop/robotApi';
 import { classNameFor, renameRobot, robotName } from '../src/workshop/renameRobot';
 import { compileRobot, findSyntaxProblems } from '../src/workshop/RobotCompiler';
 import { newRobotSource } from '../src/workshop/robotTemplate';
@@ -10,17 +10,22 @@ const labels = (before: string, source = before) => suggestMembers(before, sourc
 
 describe('editor suggestions', () => {
   it('knows the methods of the guide, and only methods that exist', () => {
-    expect(ROBOT_METHODS.length).toBeGreaterThan(25);
+    expect(ROBOT_METHODS.length).toBeGreaterThan(20);
     expect(ROBOT_METHODS.filter((method) => !(method.label in Robot.prototype))).toEqual([]);
-    expect(ROBOT_METHODS.find((method) => method.label === 'strafeAround')?.insert).toBe('strafeAround(${contato}, ${velocidade})');
+    expect(ROBOT_METHODS.find((method) => method.label === 'strafeAround')?.insert).toBe('strafeAround(${contato}, ${distância})');
+    expect(REACTIONS.filter((reaction) => !(reaction.label in Robot.prototype))).toEqual([]);
+    expect(REACTIONS.find((reaction) => reaction.label === 'onHitWall')?.insert).toBe('onHitWall(wall: WallContact): void {\n\t${}\n}');
+    expect(labels('this.')).not.toContain('onHitWall');
     expect(CONTACT_FIELDS.map((field) => field.label)).toContain('position');
   });
 
   it('offers what belongs to each thing after the dot', () => {
     expect(labels('this.')).toContain('aimAt');
-    expect(labels('const enemy = this.getNearestEnemy();\nenemy.')).toContain('bearing');
-    expect(labels('const enemy = this.getNearestEnemy();\nenemy.position.')).toContain('distanceTo');
-    expect(labels('for (const e of this.getEnemies()) { e.')).toContain('distance');
+    expect(labels('onScannedRobot(enemy: RadarContact): void {\nenemy.')).toContain('bearing');
+    expect(labels('onScannedRobot(alvo) {\nalvo.')).toContain('distance');
+    expect(labels('onHitWall(parede) {\nparede.')).toEqual(['bearing']);
+    expect(labels('onHitByBullet(bullet: BulletContact): void {\nbullet.')).toContain('damage');
+    expect(labels('onScannedRobot(enemy: RadarContact): void {\nenemy.position.')).toContain('distanceTo');
     expect(labels('const eu = this.getPosition();\neu.')).toContain('x');
     expect(suggestMembers('this.ai', 'this.ai')?.typed).toBe('ai');
   });

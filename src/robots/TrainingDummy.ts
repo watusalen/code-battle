@@ -1,6 +1,6 @@
 import { Robot } from '../core/Robot';
 
-/** Does nothing on its turn: the motionless target used to try out robots and in the tests. */
+/** Never reacts to anything: the motionless target used to try out robots and in the tests. */
 export class TrainingDummy extends Robot {
   public override getName(): string {
     return 'Boneco';
@@ -14,7 +14,7 @@ export class TrainingDummy extends Robot {
     return 'Fica parado e apanha.';
   }
 
-  protected override executeTurn(): void {
+  public override run(): void {
     this.setStatus('Parado');
   }
 }

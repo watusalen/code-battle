@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Arena } from '../src/core/Arena';
 import { Battle } from '../src/core/Battle';
 import { Bullet } from '../src/core/Bullet';
+import type { RadarContact } from '../src/components/Radar';
+import { STANDARD_EQUIPMENT, TICKS_PER_SECOND } from '../src/core/GameRules';
 import { InvalidBattleSetupError } from '../src/core/errors';
 import { Position } from '../src/core/Position';
 import { Robot } from '../src/core/Robot';
@@ -157,7 +159,7 @@ describe('battle simulation', () => {
         if (this.armed) throw new Error('gotcha');
         return 'Ghost';
       }
-      protected override executeTurn(): void {
+      public override run(): void {
         this.armed = true;
       }
     }
@@ -341,35 +343,39 @@ describe('the arena', () => {
 
 describe('fairness: the position in the list gives no advantage', () => {
   class Spy extends TrainingDummy {
-    public readonly seen: Array<Map<string, number>> = [];
+    public readonly seen: Array<{ label: string; speed: number }> = [];
 
     public constructor(
       label: string,
-      private readonly walk: number,
+      private readonly direction: number,
     ) {
       super(label);
     }
 
-    protected override executeTurn(): void {
-      this.seen.push(new Map(this.getEnemies().map((enemy) => [enemy.label, enemy.speed])));
-      this.move(this.walk);
+    public override run(): void {
+      this.turnGunRight(360);
+      this.ahead(1000 * this.direction);
+    }
+
+    public override onScannedRobot({ label, speed }: RadarContact): void {
+      if (this.getTime() > 0.05) this.seen.push({ label, speed });
     }
   }
 
   it('shows every robot the real speed of all the others, whoever plays first', () => {
-    const walks: Record<string, number> = { A: 1, B: 2, C: 3 };
+    const fullSpeed = STANDARD_EQUIPMENT.movement.maxSpeed * TICKS_PER_SECOND;
+    const directions: Record<string, number> = { A: 1, B: -1, C: 0 };
     let checked = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      const spies = Object.entries(walks).map(([label, walk]) => new Spy(label, walk));
+      const spies = Object.entries(directions).map(([label, direction]) => new Spy(label, direction));
       const battle = new Battle(new Arena(), spies, { seed, maxTicks: 10 });
-      for (let tick = 0; tick < 3; tick++) battle.tick();
+      for (let tick = 0; tick < 6; tick++) battle.tick();
+      // Robots that touched something stopped: only the free ones are at full speed.
+      if (battle.getRobots().some((robot) => robot.getHealth() < Robot.MAX_HEALTH)) continue;
 
-      for (const spy of spies) {
-        // Only what the radar could see; what it did see must be the real speed of the others.
-        for (const [label, speed] of spy.seen[1]) {
-          expect(speed).toBe(walks[label]);
-          checked++;
-        }
+      for (const { label, speed } of spies.flatMap((spy) => spy.seen)) {
+        expect(speed).toBeCloseTo(directions[label] * fullSpeed);
+        checked++;
       }
     }
     expect(checked).toBeGreaterThan(10);

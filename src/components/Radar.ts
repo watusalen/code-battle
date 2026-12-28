@@ -1,6 +1,7 @@
 import { InvalidRobotConfigurationError } from '../core/errors';
 import type { Position } from '../core/Position';
 import type { IDetectable } from '../interfaces/IDetectable';
+import { normalizeAngle } from '../utils/math';
 
 /**
  * A read-only snapshot of something the radar saw.
@@ -12,6 +13,7 @@ export interface RadarContact {
   readonly label: string;
   readonly position: Position;
   readonly heading: number;
+  /** Distance per second. Negative when it drives in reverse. */
   readonly speed: number;
   readonly strength: number;
   readonly distance: number;
@@ -19,24 +21,27 @@ export interface RadarContact {
   readonly bearing: number;
 }
 
-/** Component: detects anything IDetectable within range. */
+/** Component: detects anything IDetectable in front of it, within its range and its arc. */
 export class Radar {
-  public constructor(private readonly range: number) {
-    if (!(range > 0)) {
-      throw new InvalidRobotConfigurationError('O alcance do radar deve ser positivo.');
+  public constructor(
+    private readonly range: number,
+    private readonly arc: number,
+  ) {
+    if (!(range > 0) || !(arc > 0)) {
+      throw new InvalidRobotConfigurationError('O alcance e a abertura do radar devem ser positivos.');
     }
   }
 
-  /** Returns the contacts in range, nearest first. O(n log n) for n targets (n is a few dozen at most). */
-  public scan(origin: Position, targets: readonly IDetectable[]): readonly RadarContact[] {
+  /** Returns what it sees looking toward `direction`, nearest first. O(n log n) for n targets (n is a few dozen at most). */
+  public scan(origin: Position, direction: number, targets: readonly IDetectable[]): readonly RadarContact[] {
     const contacts = targets
       .map((target) => Radar.toContact(origin, target))
-      .filter((contact) => contact.distance <= this.range)
+      .filter((contact) => contact.distance <= this.range && Math.abs(normalizeAngle(contact.bearing - direction)) <= this.arc / 2)
       .sort((a, b) => a.distance - b.distance);
     return Object.freeze(contacts);
   }
 
-  private static toContact(origin: Position, target: IDetectable): RadarContact {
+  public static toContact(origin: Position, target: IDetectable): RadarContact {
     const position = target.getPosition();
     return Object.freeze({
       id: target.getId(),
@@ -52,5 +57,9 @@ export class Radar {
 
   public getRange(): number {
     return this.range;
+  }
+
+  public getArc(): number {
+    return this.arc;
   }
 }

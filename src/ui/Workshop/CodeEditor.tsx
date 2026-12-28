@@ -10,7 +10,7 @@ import { tags } from '@lezer/highlight';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { findSyntaxProblems } from '../../workshop/RobotCompiler';
 import { splitCode } from '../shared/inlineCode';
-import { ROBOT_METHODS, suggestMembers, type Suggestion } from './robotApi';
+import { REACTIONS, ROBOT_METHODS, suggestMembers, type Suggestion } from './robotApi';
 
 export interface EditorHandle {
   /** Selects a line, counted from 1, and brings it into view. */
@@ -85,9 +85,13 @@ const toCompletion = (suggestion: Suggestion): Completion => snippetCompletion(s
 const TEMPLATES: readonly Completion[] = [
   snippetCompletion('if (${condição}) {\n\t${}\n}', { label: 'if', detail: 'se', type: 'keyword' }),
   snippetCompletion('if (${condição}) {\n\t${}\n} else {\n\t\n}', { label: 'if else', detail: 'se, senão', type: 'keyword' }),
-  snippetCompletion('for (const ${enemy} of this.getEnemies()) {\n\t${}\n}', { label: 'for', detail: 'para cada inimigo', type: 'keyword' }),
+  snippetCompletion('for (let ${i} = 0; ${i} < ${4}; ${i}++) {\n\t${}\n}', { label: 'for', detail: 'repetir algumas vezes', type: 'keyword' }),
   ...['const', 'let', 'return', 'private', 'this', 'true', 'false'].map((label): Completion => ({ label, type: 'keyword' })),
 ];
+
+const METHODS_TO_WRITE: readonly Completion[] = [snippetCompletion('run(): void {\n\t${}\n}', { label: 'run', type: 'method' }), ...REACTIONS.map(toCompletion)];
+/** A word alone at the first level of a class: the place where a method starts. */
+const START_OF_MEMBER = /^(?: {1,2}|\t)\w*$/;
 
 function completeMembers(context: CompletionContext): CompletionResult | null {
   const line = context.state.doc.lineAt(context.pos);
@@ -98,17 +102,19 @@ function completeMembers(context: CompletionContext): CompletionResult | null {
 function completeWords(context: CompletionContext): CompletionResult | null {
   const word = context.matchBefore(/[\w.]+/);
   if (!word || word.text.includes('.') || /^\d/.test(word.text)) return null;
-  return { from: word.from, options: TEMPLATES, validFor: /^\w*$/ };
+  const line = context.state.doc.lineAt(context.pos);
+  const startsMember = START_OF_MEMBER.test(line.text.slice(0, context.pos - line.from));
+  return { from: word.from, options: startsMember ? [...METHODS_TO_WRITE, ...TEMPLATES] : TEMPLATES, validFor: /^\w*$/ };
 }
 
-/** Resting the mouse on this.aimAt shows what the guide says about it. */
+/** Resting the mouse on this.aimAt, or on the name of a reaction, shows what the guide says about it. */
 const methodHelp = hoverTooltip((view, position) => {
   const line = view.state.doc.lineAt(position);
-  for (const match of line.text.matchAll(/\bthis\.(\w+)/g)) {
-    const from = line.from + match.index + 'this.'.length;
-    const to = from + match[1].length;
+  for (const match of line.text.matchAll(/(\bthis\.|^\s*)(\w+)/g)) {
+    const from = line.from + match.index + match[1].length;
+    const to = from + match[2].length;
     if (position < from || position > to) continue;
-    const method = ROBOT_METHODS.find((item) => item.label === match[1]);
+    const method = (match[1] === 'this.' ? ROBOT_METHODS : REACTIONS).find((item) => item.label === match[2]);
     return method ? { pos: from, end: to, above: true, create: () => ({ dom: describe(method) }) } : null;
   }
   return null;

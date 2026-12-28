@@ -1,4 +1,5 @@
 import type { IDetectable } from '../interfaces/IDetectable';
+import { TICKS_PER_SECOND } from './GameRules';
 import type { Position } from './Position';
 
 /** A projectile flying in a straight line until it hits a robot or leaves the arena. */
@@ -65,7 +66,7 @@ export class Bullet implements IDetectable {
   }
 
   public getSpeed(): number {
-    return this.speed;
+    return this.speed * TICKS_PER_SECOND;
   }
 
   public getStrength(): number {

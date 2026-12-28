@@ -1,12 +1,15 @@
+import { Radar } from '../components/Radar';
 import { CollisionSystem } from '../engine/CollisionSystem';
 import type { IDamageable } from '../interfaces/IDamageable';
 import { describeError } from '../utils/describeError';
+import { normalizeAngle } from '../utils/math';
 import { SeededRandom } from '../utils/SeededRandom';
 import type { Arena } from './Arena';
 import type { Bullet } from './Bullet';
 import { GameError, InvalidBattleSetupError } from './errors';
 import type { Position } from './Position';
 import { Robot } from './Robot';
+import type { RobotEvent } from './RobotEvents';
 import { Scoreboard, type RobotStats } from './Scoreboard';
 
 export type BattleStatus = 'ready' | 'running' | 'finished';
@@ -79,7 +82,7 @@ export class Battle {
   /** Same step, waiting for the robots whose strategy runs in a Web Worker. */
   public async tickAsync(): Promise<void> {
     if (this.status === 'finished') return;
-    if (this.waitingForDecisions) throw new GameError('O turno anterior ainda não terminou.');
+    if (this.waitingForDecisions) throw new GameError('O passo anterior da batalha ainda não terminou.');
     const living = this.beginTick();
     this.waitingForDecisions = true;
     try {
@@ -102,7 +105,7 @@ export class Battle {
     const living = this.livingRobots();
     for (const robot of living) this.guarded(robot, () => robot.startTurn(this.authority));
     for (const robot of living) {
-      if (robot.isAlive()) this.guarded(robot, () => robot.sense(this.authority, this.enemiesOf(robot), this.bulletsThreatening(robot)));
+      if (robot.isAlive()) this.guarded(robot, () => robot.sense(this.authority, this.enemiesOf(robot)));
     }
     return living;
   }
@@ -117,8 +120,8 @@ export class Battle {
 
   /**
    * Polymorphism at work: the Battle only knows it has `Robot`s.
-   * act() is the same for all of them; the executeTurn() it runs inside
-   * is decided by each object's real class.
+   * act() is the same for all of them; the run() and the reactions it calls
+   * are decided by each object's real class.
    */
   private runRobotTurns(living: readonly Robot[]): void {
     for (const robot of living) {
@@ -238,10 +241,6 @@ export class Battle {
     return this.livingRobots().filter((other) => other !== robot);
   }
 
-  private bulletsThreatening(robot: Robot): Bullet[] {
-    return this.bullets.filter((bullet) => bullet.getOwnerId() !== robot.getId());
-  }
-
   private launchBullets(robot: Robot, bullets: readonly Bullet[]): void {
     for (const bullet of bullets) {
       this.bullets.push(bullet);
@@ -264,17 +263,34 @@ export class Battle {
     for (const { bullet, target } of this.collisions.findBulletHits(this.bullets, this.livingRobots())) {
       this.applyBulletHit(bullet, target);
     }
-    this.bullets = this.bullets.filter((bullet) => bullet.isActive() && this.arena.contains(bullet.getPosition()));
+    this.bullets = this.bullets.filter((bullet) => {
+      if (!bullet.isActive()) return false;
+      if (this.arena.contains(bullet.getPosition())) return true;
+      this.tell(this.robotById(bullet.getOwnerId()), { type: 'bulletMissed' });
+      return false;
+    });
 
     // Only robots that survived the bullets can still bump into things: wrecks are not obstacles.
     const survivors = this.livingRobots();
     for (const [a, b] of this.collisions.resolveRobotCollisions(survivors)) {
       this.applyRam(a, b);
       this.applyRam(b, a);
+      this.tell(a, { type: 'hitRobot', enemy: Radar.toContact(a.getPosition(), b) });
+      this.tell(b, { type: 'hitRobot', enemy: Radar.toContact(b.getPosition(), a) });
     }
     for (const robot of this.collisions.resolveWallCollisions(survivors, this.arena)) {
       this.scoreboard.recordSelfDamage(robot.getId(), Battle.inflict(robot, Battle.WALL_DAMAGE));
+      this.tell(robot, { type: 'hitWall', wall: { bearing: this.arena.directionOfNearestWall(robot.getPosition()) } });
     }
+  }
+
+  private robotById(id: number): Robot | undefined {
+    return this.robots.find((robot) => robot.getId() === id);
+  }
+
+  /** News for one robot, which reacts to it in the next tick. Destroyed robots hear nothing. */
+  private tell(robot: Robot | undefined, event: RobotEvent): void {
+    if (robot?.isAlive()) robot.notify(this.authority, event);
   }
 
   private applyRam(attacker: Robot, victim: Robot): void {
@@ -306,6 +322,11 @@ export class Battle {
       position: bullet.getPosition(),
       damage,
     });
+
+    const shooter = this.robotById(shooterId);
+    const heading = bullet.getHeading();
+    this.tell(target, { type: 'hitByBullet', bullet: { label: shooter?.getLabel() ?? '', bearing: normalizeAngle(heading + 180), heading, damage } });
+    this.tell(shooter, { type: 'bulletHit', target: { label: target.getLabel(), damage, strength: target.getHealth() } });
   }
 
   private registerDestroyedRobots(): void {
@@ -314,6 +335,7 @@ export class Battle {
       this.scoreboard.recordDestroyed(robot.getId(), this.tickCount);
       robot.dispose();
       this.events.push({ type: 'destroyed', tick: this.tickCount, robotId: robot.getId(), position: robot.getPosition() });
+      for (const other of this.robots) this.tell(other, { type: 'robotDeath', label: robot.getLabel() });
     }
   }
 

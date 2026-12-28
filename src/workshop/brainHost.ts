@@ -1,57 +1,30 @@
+import type { RadarContact } from '../components/Radar';
 import { Weapon } from '../components/Weapon';
 import { Arena } from '../core/Arena';
 import { GameError } from '../core/errors';
 import { Position } from '../core/Position';
-import { Robot } from '../core/Robot';
-import type { IDetectable } from '../interfaces/IDetectable';
+import { Robot, type RobotCommand } from '../core/Robot';
+import type { RobotEvent } from '../core/RobotEvents';
 import { describeError } from '../utils/describeError';
-import { MAX_COMMANDS_PER_TURN, type ContactData, type HostReply, type HostRequest, type RobotCommand, type TurnInput } from './protocol';
+import type { HostReply, HostRequest, TurnInput } from './protocol';
 
 type RobotConstructor = new () => Robot;
 
 const CLASS_NAMES = /\bclass\s+([A-Za-z_$][\w$]*)/g;
 const MAX_CLASS_NAME_LENGTH = 40;
 
-/** The commands of the turn being played. Robots written by students add to it through RecordingRobot. */
+/** What the robot did in the tick being played. Robots written by students add to it through RecordingRobot. */
 let recorded: RobotCommand[] = [];
 
 /**
- * The `Robot` that student code actually extends inside the worker: a real Robot (so every sensor
- * and manoeuvre behaves exactly as documented) that also writes down each basic action.
- * Only that list of actions goes back to the game.
+ * The `Robot` that student code actually extends inside the worker: a real Robot (so every action
+ * and manoeuvre behaves exactly as documented) that also writes down each small thing it does.
+ * Only that list goes back to the game.
  */
-function record(command: RobotCommand): void {
-  if (recorded.length >= MAX_COMMANDS_PER_TURN) {
-    throw new GameError(`O robô pediu ações demais em um turno (o máximo é ${MAX_COMMANDS_PER_TURN}).`);
-  }
-  recorded.push(command);
-}
-
 abstract class RecordingRobot extends Robot {
-  public override move(distance: number): void {
-    record({ type: 'move', value: distance });
-    super.move(distance);
-  }
-
-  public override turn(degrees: number): void {
-    record({ type: 'turn', value: degrees });
-    super.turn(degrees);
-  }
-
-  public override fire(power: number): boolean {
-    const fired = super.fire(power);
-    if (fired) record({ type: 'fire', value: power });
-    return fired;
-  }
-
-  protected override aimToward(angle: number): number {
-    record({ type: 'aim', value: angle });
-    return super.aimToward(angle);
-  }
-
-  protected override setStatus(status: string): void {
-    record({ type: 'status', text: String(status).slice(0, 60) });
-    super.setStatus(status);
+  protected override perform(command: RobotCommand): void {
+    super.perform(command);
+    recorded.push(command);
   }
 }
 
@@ -70,28 +43,29 @@ function findRobotClass(code: string): RobotConstructor {
     .filter((candidate): candidate is RobotConstructor => typeof candidate === 'function' && candidate.prototype instanceof Robot)
     .pop();
   if (!robotClass) throw new GameError('Declare uma classe que estende Robot, por exemplo: class MeuRobo extends Robot { ... }');
-  if (typeof (robotClass.prototype as unknown as Record<string, unknown>).executeTurn !== 'function') {
-    throw new GameError('Implemente o método executeTurn(): é nele que o robô decide o que fazer a cada turno.');
+  const members = robotClass.prototype as unknown as Record<string, unknown>;
+  if (typeof members.run !== 'function') {
+    throw new GameError(
+      typeof members.executeTurn === 'function'
+        ? 'Este robô é da versão antiga: o executeTurn() não existe mais. Escreva no run() o que ele faz normalmente e no onScannedRobot() o que faz ao ver um inimigo.'
+        : 'Implemente o método run(): é nele que você escreve o que o robô faz normalmente.',
+    );
   }
   return robotClass;
 }
 
-function toDetectable(contact: ContactData): IDetectable {
-  const position = new Position(contact.x, contact.y);
-  return {
-    getId: () => contact.id,
-    getLabel: () => contact.label,
-    getPosition: () => position,
-    getHeading: () => contact.heading,
-    getSpeed: () => contact.speed,
-    getStrength: () => contact.strength,
-  };
+/** Positions lose their methods on the way to the worker: this gives them back. */
+function revive(event: RobotEvent): RobotEvent {
+  if (event.type !== 'scannedRobot' && event.type !== 'hitRobot') return event;
+  const { x, y } = event.enemy.position;
+  const enemy: RadarContact = Object.freeze({ ...event.enemy, position: new Position(x, y) });
+  return { ...event, enemy };
 }
 
 /**
  * The worker's side of the conversation. It keeps a copy of the robot, brings it up to date with
- * the state the game sends each turn, lets the student's executeTurn() run on it and answers with
- * the actions that were recorded.
+ * the state the game sends each tick, lets the student's methods run on it and answers with
+ * what the robot did.
  */
 export function createBrainHost(reply: (message: HostReply) => void): (request: HostRequest) => void {
   const authority = {};
@@ -104,11 +78,10 @@ export function createBrainHost(reply: (message: HostReply) => void): (request: 
       robot.deploy(authority, new Arena(input.arenaSize), new Position(input.self.x, input.self.y), input.self.heading);
       deployed = true;
     }
-    // Order matters: the copy takes the real state first (position after any collision, energy, cooldown),
-    // and only then looks at the radar contacts, so distances and bearings are measured from the real spot.
+    // The copy takes the real state (position after any collision, energy, cooldown) before it reacts to anything.
     robot.startTurn(authority);
     robot.restore(authority, input.self);
-    robot.sense(authority, input.enemies.map(toDetectable), input.bullets.map(toDetectable));
+    for (const event of input.events) robot.notify(authority, revive(event));
     recorded = [];
     robot.act(authority);
     return recorded;

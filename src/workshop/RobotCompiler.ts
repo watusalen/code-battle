@@ -1,7 +1,7 @@
 import { Arena } from '../core/Arena';
 import { Battle } from '../core/Battle';
 import type { RobotBlueprint } from '../robots/RobotCatalog';
-import { TrainingDummy } from '../robots/TrainingDummy';
+import { SparringDummy } from '../robots/SparringDummy';
 import { describeError } from '../utils/describeError';
 import type { BrainTransport } from './protocol';
 import { RemoteRobot } from './RemoteRobot';
@@ -10,7 +10,7 @@ import { explainSyntaxError } from './diagnostics';
 
 export type CompileResult = { readonly ok: true; readonly blueprint: RobotBlueprint } | { readonly ok: false; readonly errors: readonly string[] };
 
-const TRIAL_TURNS = 150;
+const TRIAL_TICKS = 150;
 /** Ways of loading more code at run time. A text check is only a first barrier: the worker isolation is what protects the game. */
 const CODE_LOADERS = /\b(?:eval|Function)\b|\bimport\s*\(/;
 const TRIAL_SEEDS = [1, 2];
@@ -50,10 +50,10 @@ export async function findSyntaxProblems(source: string): Promise<readonly Synta
   return (await transpile(source)).problems;
 }
 
-/** Puts the robot in short real battles against a motionless dummy to catch code that crashes or hangs as soon as it plays. */
+/** Puts the robot in short real battles against a dummy that shoots back weakly, to catch code that crashes or hangs as soon as it plays. */
 async function findTrialErrors(create: () => RemoteRobot): Promise<string[]> {
   for (const seed of TRIAL_SEEDS) {
-    const battle = new Battle(new Arena(), [create(), new TrainingDummy()], { seed, maxTicks: TRIAL_TURNS });
+    const battle = new Battle(new Arena(), [create(), new SparringDummy()], { seed, maxTicks: TRIAL_TICKS });
     try {
       while (!battle.isFinished()) await battle.tickAsync();
     } finally {

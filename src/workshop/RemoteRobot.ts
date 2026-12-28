@@ -1,23 +1,9 @@
-import type { RadarContact } from '../components/Radar';
 import { GameError } from '../core/errors';
-import { Robot } from '../core/Robot';
+import { Robot, type RobotCommand } from '../core/Robot';
 import type { RobotSprite } from '../core/RobotSprite';
 import { describeError } from '../utils/describeError';
-import { MAX_COMMANDS_PER_TURN, type BrainIdentity, type ContactData, type RobotCommand } from './protocol';
+import { MAX_COMMANDS_PER_TICK, type BrainIdentity } from './protocol';
 import type { RobotBrain } from './RobotBrain';
-
-
-function toData(contact: RadarContact): ContactData {
-  return {
-    id: contact.id,
-    label: contact.label,
-    x: contact.position.x,
-    y: contact.position.y,
-    heading: contact.heading,
-    speed: contact.speed,
-    strength: contact.strength,
-  };
-}
 
 function numberOf(command: { readonly value: unknown }): number {
   if (typeof command.value !== 'number' || !Number.isFinite(command.value)) {
@@ -28,9 +14,9 @@ function numberOf(command: { readonly value: unknown }): number {
 
 /**
  * The robot the Battle sees for a class written in the editor. Its body is here, under the
- * normal rules; its strategy runs in a Web Worker (the brain). Each turn it sends the brain what
- * its sensors show and then carries out the commands that came back, through the very same
- * move/turn/fire every robot uses, so the limits are enforced here and not trusted to the worker.
+ * normal rules; its behaviour runs in a Web Worker (the brain). Each tick it tells the brain what has
+ * just happened and then carries out the commands that came back, through the very same
+ * perform() every robot uses, so the limits are enforced here and not trusted to the worker.
  */
 export class RemoteRobot extends Robot {
   #commands: readonly RobotCommand[] = [];
@@ -67,8 +53,7 @@ export class RemoteRobot extends Robot {
   public override prepareDecision(): Promise<void> {
     const input = {
       self: this.captureState(),
-      enemies: this.getEnemies().map(toData),
-      bullets: this.getIncomingBullets().map(toData),
+      events: this.getEvents(),
       arenaSize: this.getArenaSize(),
     };
     return this.#brain.decide(input).then(
@@ -85,29 +70,27 @@ export class RemoteRobot extends Robot {
     this.#brain.dispose();
   }
 
-  /** A failure of the brain surfaces here, inside the turn, where the Battle shuts the robot down. */
-  protected override executeTurn(): void {
+  /** Nothing to decide here: the student's run() is in the worker. */
+  public override run(): void {}
+
+  /** A failure of the brain surfaces here, while it acts, where the Battle shuts the robot down. */
+  protected override live(): void {
     if (this.#failure) throw new GameError(this.#failure);
     if (!Array.isArray(this.#commands)) throw new GameError('O robô enviou uma resposta inválida.');
-    if (this.#commands.length > MAX_COMMANDS_PER_TURN) {
-      throw new GameError(`O robô pediu ações demais em um turno (o máximo é ${MAX_COMMANDS_PER_TURN}).`);
-    }
-    for (const command of this.#commands) this.#carryOut(command);
+    if (this.#commands.length > MAX_COMMANDS_PER_TICK) throw new GameError('O robô enviou comandos demais de uma vez.');
+    for (const command of this.#commands) this.perform(RemoteRobot.#check(command));
     this.#commands = [];
   }
 
-  #carryOut(command: RobotCommand): void {
+  static #check(command: RobotCommand): RobotCommand {
     switch (command?.type) {
       case 'move':
-        return this.move(numberOf(command));
       case 'turn':
-        return this.turn(numberOf(command));
-      case 'aim':
-        return void this.aimToward(numberOf(command));
+      case 'gun':
       case 'fire':
-        return void this.fire(numberOf(command));
+        return { type: command.type, value: numberOf(command) };
       case 'status':
-        return this.setStatus(command.text);
+        return { type: 'status', text: String(command.text) };
       default:
         throw new GameError('O robô enviou um comando desconhecido.');
     }

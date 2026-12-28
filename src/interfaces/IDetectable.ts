@@ -9,7 +9,7 @@ export interface IDetectable {
   getLabel(): string;
   getPosition(): Position;
   getHeading(): number;
-  /** Signed distance travelled per tick along the heading. */
+  /** Signed distance travelled per second along the heading. */
   getSpeed(): number;
   /** How much it matters: remaining health for a robot, damage carried for a bullet. */
   getStrength(): number;

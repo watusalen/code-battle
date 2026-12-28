@@ -4,6 +4,7 @@ import { Radar } from '../src/components/Radar';
 import { Weapon, type WeaponConfig } from '../src/components/Weapon';
 import { Bullet } from '../src/core/Bullet';
 import { GameError, InvalidFirePowerError, InvalidRobotConfigurationError } from '../src/core/errors';
+import { TICKS_PER_SECOND } from '../src/core/GameRules';
 import { Position } from '../src/core/Position';
 import { AggressiveRobot } from '../src/robots/AggressiveRobot';
 import { faceOff } from './helpers';
@@ -17,7 +18,7 @@ describe('Weapon', () => {
     weapon.pointAt(90);
     const bullet = weapon.fire(7, ORIGIN, 2);
     expect(bullet.getDamage()).toBe(8);
-    expect(bullet.getSpeed()).toBe(10);
+    expect(bullet.getSpeed()).toBe(10 * TICKS_PER_SECOND);
     expect(bullet.getHeading()).toBe(90);
     expect(bullet.getOwnerId()).toBe(7);
   });
@@ -31,11 +32,11 @@ describe('Weapon', () => {
     expect(weapon.isReady()).toBe(true);
   });
 
-  it('rotates at most turnRate degrees per turn', () => {
+  it('rotates at most turnRate degrees per tick', () => {
     const weapon = new Weapon(CONFIG);
     weapon.beginTurn();
-    expect(weapon.aimToward(45)).toBe(35);
-    expect(weapon.aimToward(45)).toBe(35);
+    weapon.turn(45);
+    weapon.turn(45);
     expect(weapon.getAimAngle()).toBe(10);
   });
 
@@ -58,7 +59,7 @@ describe('MovementSystem', () => {
     expect(movement.getPosition().y).toBeCloseTo(97);
   });
 
-  it('reports the distance of the previous turn as the speed, the same all through a turn', () => {
+  it('reports the distance of the previous tick as a speed per second, the same all through a tick', () => {
     const movement = new MovementSystem({ maxSpeed: 5, maxTurnRate: 90 });
     movement.placeAt(new Position(0, 0), 0);
     movement.beginTurn();
@@ -66,9 +67,9 @@ describe('MovementSystem', () => {
     expect(movement.getSpeed()).toBe(0);
 
     movement.beginTurn();
-    expect(movement.getSpeed()).toBe(-3);
+    expect(movement.getSpeed()).toBe(-3 * TICKS_PER_SECOND);
     movement.move(2);
-    expect(movement.getSpeed()).toBe(-3);
+    expect(movement.getSpeed()).toBe(-3 * TICKS_PER_SECOND);
   });
 
   it('rejects impossible configurations', () => {
@@ -77,12 +78,13 @@ describe('MovementSystem', () => {
 });
 
 describe('Radar', () => {
-  it('detects any IDetectable in range, nearest first, as read-only snapshots', () => {
+  it('detects any IDetectable in range and in front of it, nearest first, as read-only snapshots', () => {
     const { robot, dummy } = faceOff(new AggressiveRobot(), 150);
     const bullet = new Bullet(99, new Position(-150, 0), 180, 10, 5);
-    const farBullet = new Bullet(99, new Position(350, 350), 180, 10, 5);
+    const farBullet = new Bullet(99, new Position(350, 0), 180, 10, 5);
+    const besideBullet = new Bullet(99, new Position(-200, 100), 180, 10, 5);
 
-    const contacts = new Radar(200).scan(robot.getPosition(), [dummy, bullet, farBullet]);
+    const contacts = new Radar(200, 60).scan(robot.getPosition(), 0, [dummy, bullet, farBullet, besideBullet]);
 
     expect(contacts.map((contact) => contact.label)).toEqual(['Bala', 'Boneco']);
     expect(contacts[1].distance).toBeCloseTo(150);
@@ -91,7 +93,8 @@ describe('Radar', () => {
     expect(contacts[1]).not.toHaveProperty('receiveDamage');
   });
 
-  it('rejects a non-positive range', () => {
-    expect(() => new Radar(0)).toThrow(InvalidRobotConfigurationError);
+  it('rejects a non-positive range or arc', () => {
+    expect(() => new Radar(0, 60)).toThrow(InvalidRobotConfigurationError);
+    expect(() => new Radar(200, 0)).toThrow(InvalidRobotConfigurationError);
   });
 });
