@@ -1313,93 +1313,174 @@ button.chip:hover {
   text-align: center;
 }
 
-.editor {
-  position: relative;
-  height: min(60vh, 600px);
+/* The editor itself is CodeMirror (cm-*): here is only how it looks. */
+.editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1.5px solid #d9cfa8;
   background: #fff8dc;
-  overflow: hidden;
 }
 
-.editor-layer {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 14px 16px;
+.editor-tools button {
+  min-height: 32px;
+  padding: 4px 10px;
   border: 0;
-  font: 500 0.8438rem/1.65 var(--mono);
-  tab-size: 2;
-  white-space: pre;
-  overflow: scroll;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: 600 0.875rem var(--display);
 }
 
-.editor-backdrop {
-  pointer-events: none;
+.editor-tools button:hover:not(:disabled) {
+  background: var(--sun);
 }
 
-/* Line numbers: painted on the coloured copy, so the text the student types and selects never includes them. */
+.editor-tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .editor {
-  --gutter: 3.25rem;
-}
-
-.editor-backdrop {
-  padding-left: 0;
-}
-
-.editor-input {
-  padding-left: calc(var(--gutter) + 8px);
-}
-
-.editor-lines {
-  width: max-content;
-  min-width: 100%;
-  counter-reset: line;
-}
-
-.editor-lines .code-line {
-  counter-increment: line;
-}
-
-.editor-lines .code-line::before {
-  content: counter(line);
-  position: sticky;
-  left: 0;
-  display: inline-block;
-  /* `*` does not reach pseudo-elements. Without this the text sits 12px to the right of the caret. */
-  box-sizing: border-box;
-  width: var(--gutter);
-  margin-right: 8px;
-  padding-right: 10px;
-  border-right: 2px solid #d9cfa8;
+  height: clamp(320px, 62vh, 760px);
+  min-width: 0;
   background: #fff8dc;
-  color: #6b6650;
-  text-align: right;
 }
 
-.editor-lines .code-line.has-error,
-.editor-lines .code-line.has-error::before {
-  background: #ffd9d2;
-}
-
-.editor-lines .code-line.has-error::before {
-  color: #a11d22;
-  font-weight: 600;
-}
-
-.editor-input {
-  resize: none;
-  background: transparent;
-  caret-color: var(--ink);
-  color: transparent;
+.editor .cm-editor {
+  height: 100%;
   outline: none;
 }
 
-.editor:focus-within {
+.workshop-editor:has(.cm-focused) {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
 
-.editor-input::selection {
-  background: rgba(47, 123, 255, 0.25);
+.editor .cm-scroller {
+  font: 500 0.9063rem/1.65 var(--mono);
+}
+
+.editor .cm-content {
+  padding: 12px 0;
+  caret-color: var(--ink);
+}
+
+.editor .cm-line {
+  padding: 0 16px 0 8px;
+}
+
+.editor .cm-gutters {
+  border-right: 2px solid #d9cfa8;
+  background: #fff8dc;
+  color: #6b6650;
+}
+
+.editor .cm-activeLine,
+.editor .cm-activeLineGutter {
+  background: rgba(255, 207, 51, 0.2);
+}
+
+.editor .cm-gutter-lint {
+  width: 1.1em;
+}
+
+.editor .cm-content ::selection {
+  background: rgba(47, 123, 255, 0.28);
+}
+
+.editor .cm-matchingBracket {
+  border-radius: 3px;
+  background: #cfe0ff !important;
+  outline: 1px solid var(--blue);
+}
+
+.editor .cm-tooltip {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.editor .cm-tooltip-autocomplete > ul {
+  max-height: 15em;
+  border-radius: 8px;
+  font: 500 0.875rem var(--mono);
+}
+
+.editor .cm-tooltip-autocomplete > ul > li {
+  padding: 5px 10px;
+}
+
+.editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--blue);
+  color: #fff;
+}
+
+.editor .cm-tooltip.cm-completionInfo {
+  max-width: 320px;
+  padding: 0;
+  overflow: auto;
+}
+
+.editor-help {
+  display: grid;
+  gap: 6px;
+  max-width: 340px;
+  padding: 10px 12px;
+  font: 400 0.875rem/1.45 var(--body);
+  white-space: normal;
+}
+
+.editor-help > code {
+  font-weight: 600;
+}
+
+.editor .cm-diagnostic {
+  max-width: 340px;
+  padding: 8px 12px;
+  border-left: 5px solid var(--coral);
+  font: 600 0.875rem/1.45 var(--body);
+  white-space: normal;
+}
+
+.editor .cm-panels {
+  border-color: #d9cfa8;
+  background: #e8f0ff;
+  color: var(--ink);
+}
+
+.rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 20px;
+}
+
+.rename-form label {
+  font: 600 1rem var(--display);
+}
+
+.rename-form input {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 320px;
+  height: var(--tap);
+  padding: 0 14px;
+  border: var(--border);
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 1rem;
+}
+
+.rename-form p {
+  flex-basis: 100%;
+}
+
+.rename-note {
+  margin-bottom: 20px;
 }
 
 .storage-warning {
@@ -2046,7 +2127,11 @@ button.chip:hover {
     width: var(--tap);
   }
 
-  .editor-layer {
+  .editor .cm-scroller {
     font-size: 1rem;
+  }
+
+  .editor-tools button {
+    min-height: var(--tap);
   }
 }

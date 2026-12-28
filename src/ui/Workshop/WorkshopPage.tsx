@@ -7,7 +7,9 @@ import { SpritePreview } from '../shared/SpritePreview';
 import { errorLine } from '../shared/errorLine';
 import { InlineText } from '../shared/InlineText';
 import { markCode } from '../shared/inlineCode';
-import { CodeEditor, goToLine } from './CodeEditor';
+import { MAX_NAME_LENGTH, renameRobot, robotName } from '../../workshop/renameRobot';
+import { CodeEditor, type EditorHandle } from './CodeEditor';
+import { RenameForm } from './RenameForm';
 import type { Workshop, WorkshopRobot } from './useWorkshop';
 
 interface WorkshopPageProps {
@@ -51,10 +53,10 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
   const draft = selected ? (drafts[selected.id] ?? selected.source) : '';
   const unsaved = selected !== null && draft !== selected.source;
 
-  const editorRef = useRef<HTMLTextAreaElement>(null);
-  // The lines refer to the saved code: once the text changes they may point to the wrong place.
-  const errors = selected?.result && !selected.result.ok ? selected.result.errors : [];
-  const errorLines = unsaved ? [] : errors.map(errorLine).filter((line) => line !== null);
+  const editorRef = useRef<EditorHandle>(null);
+  /** The robot being renamed, and the one whose shown name could not be changed. */
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [partlyRenamedId, setPartlyRenamedId] = useState<string | null>(null);
 
   const anyUnsaved = robots.some((robot) => drafts[robot.id] !== undefined && drafts[robot.id] !== robot.source);
   useEffect(() => {
@@ -78,6 +80,15 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
       const { [id]: _gone, ...rest } = current;
       return rest;
     });
+
+  /** Renames the saved robot at once. A draft is renamed too, but stays a draft: saving it is up to the student. */
+  const rename = (robot: WorkshopRobot, name: string) => {
+    const { source, shownNameChanged } = renameRobot(robot.source, name);
+    workshop.saveRobot(robot.id, source);
+    if (unsaved) setDraft(renameRobot(draft, name).source);
+    setRenamingId(null);
+    setPartlyRenamedId(shownNameChanged ? null : robot.id);
+  };
 
   const select = (id: string) => onSelect(id);
 
@@ -125,6 +136,9 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
         </div>
         {selected && (
           <div className="controls-group">
+            <button type="button" className="button" aria-expanded={renamingId === selected.id} onClick={() => setRenamingId(renamingId === selected.id ? null : selected.id)}>
+              Renomear
+            </button>
             <button
               type="button"
               className="button"
@@ -140,6 +154,15 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
           </div>
         )}
       </header>
+
+      {selected && renamingId === selected.id && (
+        <RenameForm key={selected.id} currentName={(robotName(draft) ?? classNameOf(selected)).slice(0, MAX_NAME_LENGTH)} onRename={(name) => rename(selected, name)} onCancel={() => setRenamingId(null)} />
+      )}
+      {selected && partlyRenamedId === selected.id && (
+        <p className="panel rename-note" role="status">
+          Só o nome da classe mudou. O nome que aparece na arena é calculado no seu <code className="inline-code">getName()</code>: mude lá.
+        </p>
+      )}
 
       {report && <ImportReportPanel report={report} robots={robots} onClose={() => setLastImport([])} />}
 
@@ -205,9 +228,9 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
                   </button>
                 </div>
               </div>
-              <CodeEditor value={draft} onChange={setDraft} onSave={save} errorLines={errorLines} inputRef={editorRef} />
+              <CodeEditor key={selected.id} ref={editorRef} value={draft} onChange={setDraft} onSave={save} />
             </div>
-            <ValidationPanel robot={selected} unsaved={unsaved} onTest={() => onTest(selected.id)} onGoToLine={(line) => editorRef.current && goToLine(editorRef.current, line)} />
+            <ValidationPanel robot={selected} unsaved={unsaved} onTest={() => onTest(selected.id)} onGoToLine={(line) => editorRef.current?.goToLine(line)} />
           </section>
         ) : (
           <section className="panel workshop-empty">
