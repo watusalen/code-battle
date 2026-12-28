@@ -5,12 +5,13 @@ import { GameError } from '../core/errors';
 import { Position } from '../core/Position';
 import { Robot, type RobotCommand } from '../core/Robot';
 import type { RobotEvent } from '../core/RobotEvents';
+import { CLASS_NAME } from '../utils/className';
 import { describeError } from '../utils/describeError';
 import type { HostReply, HostRequest, TurnInput } from './protocol';
 
 type RobotConstructor = new () => Robot;
 
-const CLASS_NAMES = /\bclass\s+([A-Za-z_$][\w$]*)/g;
+const CLASS_NAMES = new RegExp(`\\bclass\\s+(${CLASS_NAME})`, 'gu');
 const MAX_CLASS_NAME_LENGTH = 40;
 
 /** What the robot did in the tick being played. Robots written by students add to it through RecordingRobot. */
@@ -47,8 +48,8 @@ function findRobotClass(code: string): RobotConstructor {
   if (typeof members.run !== 'function') {
     throw new GameError(
       typeof members.executeTurn === 'function'
-        ? 'Este robô é da versão antiga: o executeTurn() não existe mais. Escreva no run() o que ele faz normalmente e no onScannedRobot() o que faz ao ver um inimigo.'
-        : 'Implemente o método run(): é nele que você escreve o que o robô faz normalmente.',
+        ? 'Robô da versão antiga: troque o executeTurn() por run() e onScannedRobot().'
+        : 'Falta o método run().',
     );
   }
   return robotClass;

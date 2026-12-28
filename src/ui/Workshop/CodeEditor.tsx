@@ -9,16 +9,23 @@ import { EditorView, highlightActiveLine, highlightActiveLineGutter, hoverToolti
 import { tags } from '@lezer/highlight';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { findSyntaxProblems } from '../../workshop/RobotCompiler';
+import type { EditorPlace } from '../../workshop/editingStorage';
 import { splitCode } from '../shared/inlineCode';
 import { REACTIONS, ROBOT_METHODS, suggestMembers, type Suggestion } from './robotApi';
 
 export interface EditorHandle {
   /** Selects a line, counted from 1, and brings it into view. */
   readonly goToLine: (line: number) => void;
+  /** Called when the editor is shown again: puts whoever was writing back where they stopped. */
+  readonly comeBack: () => void;
 }
 
 interface CodeEditorProps {
+  /** The code to open. Read only once: from then on the editor is the one that knows. */
   readonly value: string;
+  /** Where to open the code. Read only once. */
+  readonly place?: EditorPlace;
+  readonly onPlace: (place: EditorPlace) => void;
   readonly onChange: (value: string) => void;
   /** Ctrl+S (or Cmd+S): the reflex of anyone who has used a code editor. */
   readonly onSave: () => void;
@@ -141,12 +148,14 @@ function tidy(view: EditorView): void {
 }
 
 /** The code editor of the workshop (CodeMirror). Give it a `key` per robot: each one keeps its own undo history. */
-export const CodeEditor = forwardRef<EditorHandle, CodeEditorProps>(function CodeEditor({ value, onChange, onSave }, ref) {
+export const CodeEditor = forwardRef<EditorHandle, CodeEditorProps>(function CodeEditor({ value, place, onChange, onPlace, onSave }, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
-  const handlers = useRef({ onChange, onSave });
-  handlers.current = { onChange, onSave };
+  const handlers = useRef({ onChange, onPlace, onSave });
+  handlers.current = { onChange, onPlace, onSave };
   const initialValue = useRef(value);
+  const placeRef = useRef(place);
+  const wasWriting = useRef(false);
   const [steps, setSteps] = useState({ undo: false, redo: false });
 
   useEffect(() => {
@@ -155,9 +164,18 @@ export const CodeEditor = forwardRef<EditorHandle, CodeEditorProps>(function Cod
       handlers.current.onSave();
       return true;
     };
+    const notePlace = (view: EditorView) => {
+      // A hidden editor has no height: what it says about the scroll is not where the student was.
+      if (view.scrollDOM.clientHeight === 0) return;
+      placeRef.current = { cursor: view.state.selection.main.head, top: view.lineBlockAtHeight(view.scrollDOM.scrollTop).from };
+      handlers.current.onPlace(placeRef.current);
+    };
+    const inside = (position = 0) => Math.min(position, initialValue.current.length);
     const view = new EditorView({
       parent: hostRef.current,
       doc: initialValue.current,
+      selection: { anchor: inside(placeRef.current?.cursor) },
+      scrollTo: placeRef.current && EditorView.scrollIntoView(inside(placeRef.current.top), { y: 'start', yMargin: 0 }),
       extensions: [
         PORTUGUESE,
         keymap.of([
@@ -189,7 +207,12 @@ export const CodeEditor = forwardRef<EditorHandle, CodeEditorProps>(function Cod
         highlightActiveLineGutter(),
         highlightSelectionMatches(),
         EditorView.contentAttributes.of({ 'aria-label': 'Código do robô', 'aria-description': 'Ctrl+S salva e valida. Tab indenta; para sair do editor pelo teclado, aperte Esc e depois Tab.' }),
+        EditorView.domEventHandlers({
+          scroll: (_event, view) => notePlace(view),
+          focus: () => void (wasWriting.current = true),
+        }),
         EditorView.updateListener.of((update) => {
+          if (update.selectionSet || update.docChanged) notePlace(update.view);
           if (!update.docChanged) return;
           handlers.current.onChange(update.state.doc.toString());
           setSteps({ undo: undoDepth(update.state) > 0, redo: redoDepth(update.state) > 0 });
@@ -203,14 +226,18 @@ export const CodeEditor = forwardRef<EditorHandle, CodeEditorProps>(function Cod
     };
   }, []);
 
-  // The text may also change from outside, when the robot is renamed.
-  useEffect(() => {
-    const view = viewRef.current;
-    if (!view || view.state.doc.toString() === value) return;
-    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
-  }, [value]);
-
   useImperativeHandle(ref, () => ({
+    comeBack: () => {
+      const view = viewRef.current;
+      const place = placeRef.current;
+      if (!view || !place) return;
+      // Some browsers forget the scroll of what was hidden.
+      if (view.scrollDOM.scrollTop === 0 && place.top > 0) {
+        view.dispatch({ effects: EditorView.scrollIntoView(Math.min(place.top, view.state.doc.length), { y: 'start', yMargin: 0 }) });
+      }
+      // On a phone, focusing would open the keyboard over the code.
+      if (wasWriting.current && window.matchMedia('(pointer: fine)').matches) view.focus();
+    },
     goToLine: (number) => {
       const view = viewRef.current;
       if (!view) return;

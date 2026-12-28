@@ -53,7 +53,7 @@ Exceções
 | Critério | Pontos |
 |---|---|
 | O arquivo passa em "Salvar e validar" e o robô não é desligado durante a batalha | 1 |
-| Nome próprio em `getName()`, sem copiar o de um colega | 1 |
+| Nome próprio na classe, sem copiar o de um colega | 1 |
 | Usa herança de forma correta (`extends`, `override`, `super` quando faz sentido) | 2 |
 | Tem pelo menos uma classe auxiliar usada por composição | 2 |
 | Estado em campos `private`, sem expor o que não precisa | 1 |

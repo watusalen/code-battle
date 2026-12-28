@@ -26,9 +26,9 @@ Os robôs ficam salvos no navegador em que você os criou, e somem se você limp
 ## 3. Criar o seu robô
 
 1. Abra a aba **Tutorial** e siga os sete passos. Cada passo tem o botão "Abrir este robô na Oficina".
-2. Na aba **Oficina**, use **Renomear** para dar um nome ao robô. Mude o código (ao digitar `this.`, o editor mostra o que o robô sabe fazer) e clique em **Salvar e validar** (ou Ctrl+S). Se der erro, a mensagem aparece embaixo do editor, com um botão que leva à linha do problema. Se der certo, clique em **Testar na arena**: o robô entra na próxima batalha.
+2. Na aba **Oficina**, troque o nome da classe para dar um nome ao robô (`class TrovaoAzul` aparece na arena como "Trovao Azul"). Mude o código (ao digitar `this.`, o editor mostra o que o robô sabe fazer) e clique em **Salvar e validar** (ou Ctrl+S). Se der erro, a mensagem aparece embaixo do editor, com um botão que leva à linha do problema. Se der certo, clique em **Testar na arena**: o robô entra na próxima batalha.
 3. Na aba **Arena**, o seu robô aparece na lista de participantes. Use os botões − e + para escolher quantos de cada entram e clique na arena para começar. Clicar na arena de novo pausa e continua, e o botão no canto dela coloca só a arena em tela cheia. No fim da batalha aparece um ícone de repetir no centro da arena: ele refaz a mesma batalha, para você comparar mudanças.
-4. A aba **Guia** é a documentação completa: explica cada método, cada número do jogo e os erros mais comuns, com exemplos que você pode copiar para a Oficina. Consulte sempre que ficar em dúvida. Na Oficina, o botão **Abrir guia** mostra a mesma documentação ao lado do código.
+4. A aba **Guia** é a documentação completa: explica cada método, cada número do jogo e os erros mais comuns, com exemplos que você pode copiar para a Oficina. Consulte sempre que ficar em dúvida.
 
 ## 4. Enviar para o professor
 
@@ -43,7 +43,7 @@ O método `executeTurn()` não existe mais. Se o seu robô usa esse método, pas
 ## Regras para o robô ser aceito
 
 - Todos os robôs recebem o mesmo equipamento (arma, radar e motor). O que decide a batalha é o **comportamento** que você escreve.
-- Troque o texto de `getName()` por um nome **só seu**: se dois robôs tiverem o mesmo nome, ninguém consegue distingui-los na arena.
+- Dê à classe um nome **só seu**: se dois robôs tiverem o mesmo nome, ninguém consegue distingui-los na arena.
 - O código do robô precisa responder quase na hora. Se travar, ou se demorar mais de 0,12 segundo várias vezes, ele é desligado.
 - Não use `eval`, `Function` nem `import()` no código do robô: o arquivo é recusado.
 - Só vale o arquivo que passou em "Salvar e validar" sem erros.

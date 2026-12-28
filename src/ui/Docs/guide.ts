@@ -75,7 +75,7 @@ export function asRobotFile(example: Example): string {
   let body = displayCode(example);
   // A robot needs run(), but an example about something else should not have to show one.
   if (!body.includes('run()')) body += '\n\nrun(): void {\n  this.turnGunRight(360);\n}';
-  return `class Exemplo extends Robot {\n  getName(): string {\n    return 'Exemplo';\n  }\n\n${indent(body)}\n}\n`;
+  return `class Exemplo extends Robot {\n${indent(body)}\n}\n`;
 }
 
 /** Short name of each section on the chips of the guide page. */
@@ -136,10 +136,6 @@ onScannedRobot(enemy: RadarContact): void {
         example: {
           kind: 'class',
           code: `class MeuRobo extends Robot {
-  getName(): string {
-    return 'Meu Robô';
-  }
-
   run(): void {
     this.turnGunRight(360);
   }
@@ -155,8 +151,7 @@ onScannedRobot(enemy: RadarContact): void {
         type: 'table',
         head: ['Parte', 'O que é'],
         rows: [
-          ['class MeuRobo extends Robot', 'Cria o seu robô. `extends Robot` quer dizer: ele herda tudo o que um robô sabe fazer (andar, atirar, usar o radar, ter vida). O nome `MeuRobo` é você quem escolhe.'],
-          ['getName()', 'O nome que aparece na arena, com até 18 letras. Escolha um nome só seu: se dois robôs tiverem o mesmo nome, ninguém sabe quem é quem.'],
+          ['class MeuRobo extends Robot', 'Cria o seu robô. `extends Robot` quer dizer: ele herda tudo o que um robô sabe fazer (andar, atirar, usar o radar, ter vida). O nome `MeuRobo` é você quem escolhe, sem espaços, e ele aparece na arena com até 18 letras. Escolha um nome só seu.'],
           ['run()', 'O que o robô faz normalmente. É obrigatório.'],
           ['onScannedRobot(enemy)', 'Uma reação: o jogo chama quando o radar vê um inimigo. As reações são opcionais, e todas estão na seção 6.'],
           ['this', 'Quer dizer “este robô”. Tudo o que o robô sabe ou faz começa com `this.` (`this.ahead()`, `this.getHealth()`...).'],
@@ -597,15 +592,15 @@ onHitByBullet(bullet: BulletContact): void {
         type: 'table',
         head: ['Mensagem', 'O que significa', 'Como resolver'],
         rows: [
-          ['Este robô é da versão antiga', 'Ele usa o método `executeTurn()`, que não existe mais.', 'Passe o que ele faz normalmente para o `run()` e o que ele faz ao ver um inimigo para o `onScannedRobot()`.'],
-          ['Implemente o método run()', 'A classe não tem o método `run()`.', 'Acrescente `run(): void { }` e escreva nele o que o robô faz.'],
+          ['Robô da versão antiga', 'Ele usa o método `executeTurn()`, que não existe mais.', 'Passe o que ele faz normalmente para o `run()` e o que ele faz ao ver um inimigo para o `onScannedRobot()`.'],
+          ['Falta o método run()', 'A classe não tem o método `run()`.', 'Acrescente `run(): void { }` e escreva nele o que o robô faz.'],
           ['O robô pediu ações demais de uma vez', `Mais de ${MAX_ACTIONS_AT_ONCE} ações juntas, quase sempre por causa de um \`while (true)\`.`, 'Tire o laço: o `run()` já se repete sozinho.'],
           ['Potência de tiro inválida (99)', 'O número passado ao `fire()` está fora da faixa permitida.', `Use um valor de ${n(Weapon.MIN_POWER)} a ${n(Weapon.MAX_POWER)}.`],
           ['ahead() precisa de um número', 'O valor não é um número: um texto, uma variável vazia ou uma conta que deu errado.', 'Mostre o valor com `setStatus()` para ver o que chegou.'],
           ["Cannot read properties of undefined (reading 'position')", 'Você usou algo que ainda não existe. É comum quando se guarda o inimigo em um atributo e ele é usado antes de o radar ver alguém.', 'Teste antes: `if (this.alvo) { ... }`.'],
           [`O robô demorou mais de ${TURN_TIMEOUT_MS} ms para responder`, 'Um laço nunca acaba.', 'Revise os `while` e os `for` do seu código.'],
           [`O robô demorou mais de ${SLOW_TURN_MS} ms para reagir mais de ${MAX_SLOW_TURNS} vezes`, 'O robô é lento demais: ele faz contas pesadas. Um robô lento atrasaria a batalha de todos.', 'Simplifique as contas.'],
-          ['Linha N: Erro de sintaxe', 'Erro de escrita: faltou fechar um parêntese, uma chave ou aspas.', 'Olhe a linha indicada e a anterior.'],
+          ['Linha 17: faltou ")" aqui ou logo antes', 'Erro de escrita: faltou fechar um parêntese, uma chave ou aspas.', 'Olhe a linha indicada e a anterior.'],
           ['Declare uma classe que estende Robot', 'Faltou o `extends Robot` na primeira linha.', 'Escreva `class MeuRobo extends Robot {`'],
         ],
       },
@@ -678,7 +673,7 @@ getStrategy(): string {
           'Se o código do robô lançar um erro, ou demorar demais para responder, o robô é desligado (destruído) e o motivo aparece no Registro da batalha. Os outros continuam lutando.',
           'O código de cada robô roda isolado, longe da página do jogo. Ele recebe só o que acontece com o robô e devolve as ações que quer fazer. Quem aplica as ações, com todos os limites, é o jogo.',
           'Por isso, redefinir métodos como `getHealth()` ou `receiveDamage()` não dá nenhuma vantagem: só as ações contam.',
-          '`getName()`, `getColor()`, `getSprite()` e `getStrategy()` são lidos uma vez, quando o robô é carregado. Se falharem, o jogo usa um valor padrão.',
+          '`getColor()`, `getSprite()` e `getStrategy()` são lidos uma vez, quando o robô é carregado. Se falharem, o jogo usa um valor padrão.',
           'Se o seu robô usa `Math.random()`, a mesma batalha (mesma seed) pode sair diferente a cada vez, porque só as posições iniciais seguem a seed.',
           'O editor encontra erros de escrita e de execução, mas não confere os tipos (se você passar um texto onde se espera um número, ele não avisa).',
         ],

@@ -78,7 +78,7 @@ describe('robot compiler', () => {
     expect(blueprint).toMatchObject({
       className: 'MeuRobo',
       builtIn: false,
-      preview: { label: 'Meu Robô', appearance: { sprite: { body: 'bolota', gun: 'twin' }, color: '#ffd43b' } },
+      preview: { label: 'Meu Robo', appearance: { sprite: { body: 'bolota', gun: 'twin' }, color: '#ffd43b' } },
     });
   });
 
@@ -111,7 +111,7 @@ describe('robot compiler', () => {
 
   it('rejects a robot whose code crashes during the trial', async () => {
     const errors = await errorsOf(robotWith('run(): void { this.fire(99); }'));
-    expect(errors[0]).toBe('O robô falhou no teste contra o boneco: Potência de tiro inválida (99): deve estar entre 0.5 e 3.');
+    expect(errors[0]).toBe('Potência de tiro inválida (99): deve estar entre 0.5 e 3.');
   });
 
   it('picks the last Robot subclass, so helper base classes and commented-out code are fine', async () => {

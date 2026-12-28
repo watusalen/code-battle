@@ -1,11 +1,13 @@
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BattleScreen } from '../Battlefield/BattleScreen';
 import { DocsPage } from '../Docs/DocsPage';
 import { TutorialPage } from '../Tutorial/TutorialPage';
 import { useWorkshop } from '../Workshop/useWorkshop';
 import { WorkshopPage } from '../Workshop/WorkshopPage';
+import { loadEditing } from '../../workshop/editingStorage';
+import { useSection } from './useSection';
 
-type TabId = 'battle' | 'workshop' | 'tutorial' | 'docs';
+type TabId = 'arena' | 'oficina' | 'tutorial' | 'guia';
 
 function Icon({ children }: { readonly children: ReactNode }) {
   return (
@@ -17,7 +19,7 @@ function Icon({ children }: { readonly children: ReactNode }) {
 
 const TABS: readonly { id: TabId; label: string; icon: ReactNode }[] = [
   {
-    id: 'battle',
+    id: 'arena',
     label: 'Arena',
     icon: (
       <Icon>
@@ -27,7 +29,7 @@ const TABS: readonly { id: TabId; label: string; icon: ReactNode }[] = [
     ),
   },
   {
-    id: 'workshop',
+    id: 'oficina',
     label: 'Oficina',
     icon: (
       <Icon>
@@ -45,7 +47,7 @@ const TABS: readonly { id: TabId; label: string; icon: ReactNode }[] = [
     ),
   },
   {
-    id: 'docs',
+    id: 'guia',
     label: 'Guia',
     icon: (
       <Icon>
@@ -55,27 +57,23 @@ const TABS: readonly { id: TabId; label: string; icon: ReactNode }[] = [
   },
 ];
 
+const TAB_IDS = TABS.map((tab) => tab.id);
+
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('battle');
+  const [activeTab, setActiveTab] = useSection<TabId>(TAB_IDS, 'arena');
   const workshop = useWorkshop();
-  const [selectedRobotId, setSelectedRobotId] = useState<string | null>(null);
+  const [selectedRobotId, setSelectedRobotId] = useState<string | null>(() => loadEditing().selectedId);
 
   const [entrant, setEntrant] = useState<{ readonly id: string } | null>(null);
 
-  // Each section starts at its top, instead of at the height the previous one was scrolled to.
-  useLayoutEffect(() => {
-    // Braces on purpose: recent browsers return a promise here, and React would take it for a clean-up function.
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [activeTab]);
-
   const testInArena = (id: string) => {
     setEntrant({ id });
-    setActiveTab('battle');
+    setActiveTab('arena', { fromTop: true });
   };
 
   const openInWorkshop = (source: string) => {
     setSelectedRobotId(workshop.addRobot(source));
-    setActiveTab('workshop');
+    setActiveTab('oficina', { fromTop: true });
   };
 
   return (
@@ -94,16 +92,16 @@ export function App() {
 
       {/* Every section stays mounted: a running match, unsaved code, the tutorial step and the guide search survive a visit to the other tabs. */}
       <main className="content">
-        <div hidden={activeTab !== 'battle'}>
-          <BattleScreen visible={activeTab === 'battle'} customRobots={workshop.blueprints} entrant={entrant} />
+        <div hidden={activeTab !== 'arena'}>
+          <BattleScreen visible={activeTab === 'arena'} customRobots={workshop.blueprints} entrant={entrant} />
         </div>
-        <div hidden={activeTab !== 'workshop'}>
-          <WorkshopPage workshop={workshop} selectedId={selectedRobotId} onSelect={setSelectedRobotId} onTest={testInArena} />
+        <div hidden={activeTab !== 'oficina'}>
+          <WorkshopPage visible={activeTab === 'oficina'} workshop={workshop} selectedId={selectedRobotId} onSelect={setSelectedRobotId} onTest={testInArena} />
         </div>
         <div hidden={activeTab !== 'tutorial'}>
           <TutorialPage onOpenInWorkshop={openInWorkshop} />
         </div>
-        <div hidden={activeTab !== 'docs'}>
+        <div hidden={activeTab !== 'guia'}>
           <DocsPage />
         </div>
       </main>

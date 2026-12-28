@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Robot } from '../src/core/Robot';
 import { CONTACT_FIELDS, REACTIONS, ROBOT_METHODS, suggestMembers } from '../src/ui/Workshop/robotApi';
-import { classNameFor, renameRobot, robotName } from '../src/workshop/renameRobot';
-import { compileRobot, findSyntaxProblems } from '../src/workshop/RobotCompiler';
+import { findSyntaxProblems } from '../src/workshop/RobotCompiler';
 import { newRobotSource } from '../src/workshop/robotTemplate';
-import { launchInProcess } from './helpers';
 
 const labels = (before: string, source = before) => suggestMembers(before, source)?.options.map((option) => option.label) ?? null;
 
@@ -47,33 +45,5 @@ describe('syntax problems for the editor', () => {
     const [problem] = await findSyntaxProblems(source);
     expect(problem.line).toBe(2);
     expect(problem.from).toBe(source.indexOf(';'));
-  });
-});
-
-describe('renaming a robot', () => {
-  it('turns a name into a valid class name', () => {
-    expect(classNameFor('Trovão azul')).toBe('TrovaoAzul');
-    expect(classNameFor('007')).toBe('Robo007');
-    expect(classNameFor('Robot')).toBe('RoboRobot');
-    expect(classNameFor('★')).toBe('Robo');
-  });
-
-  it('changes the shown name and the class, and the robot still works', async () => {
-    const { source, shownNameChanged } = renameRobot(newRobotSource([]), "Pingo d'Água");
-    expect(shownNameChanged).toBe(true);
-    expect(robotName(source)).toBe("Pingo d'Água");
-    const result = await compileRobot('x', source, launchInProcess);
-    expect(result.ok && [result.blueprint.className, result.blueprint.preview.label]).toEqual(['PingoDAgua', "Pingo d'Água"]);
-  });
-
-  it('leaves comments, texts and other classes alone', () => {
-    const source = "// MeuRobo é bom\nclass Raio {}\nclass MeuRobo extends Robot {\n  static n = MeuRobo.length;\n  getName(): string { return 'MeuRobo'; }\n  a = 'MeuRobo';\n}";
-    const renamed = renameRobot(source, 'Raio').source;
-    expect(renamed).toBe("// MeuRobo é bom\nclass Raio {}\nclass Raio2 extends Robot {\n  static n = Raio2.length;\n  getName(): string { return 'Raio'; }\n  a = 'MeuRobo';\n}");
-  });
-
-  it('says when the shown name comes from other code', () => {
-    const renamed = renameRobot('class A extends Robot {\n  getName(): string { return this.nome; }\n}', 'Novo');
-    expect(renamed).toEqual({ source: 'class Novo extends Robot {\n  getName(): string { return this.nome; }\n}', shownNameChanged: false });
   });
 });
