@@ -1,5 +1,6 @@
 import { displayCode, GUIDE, type Example } from './guide';
 import type { ApiItem } from './guide';
+import { withoutMarks } from '../shared/inlineCode';
 
 export type GuideHit =
   | { readonly kind: 'api'; readonly section: string; readonly item: ApiItem }
@@ -29,7 +30,7 @@ function allHits(): { hit: GuideHit; haystack: string }[] {
           return block.items.map((text) => ({ hit: { kind: 'text', ...base, text }, haystack: text }));
         case 'table':
           return block.rows.map((row) => {
-            const text = row.filter((cell) => cell !== undefined).join(' — ');
+            const text = [`\`${row[0]}\``, ...row.slice(1).filter((cell) => cell !== undefined)].join(' — ');
             return { hit: { kind: 'text', ...base, text }, haystack: text };
           });
         case 'example':
@@ -47,7 +48,7 @@ export function searchGuide(query: string): GuideHit[] {
   if (words.length === 0) return [];
   return allHits()
     .filter(({ haystack }) => {
-      const text = fold(haystack);
+      const text = fold(withoutMarks(haystack));
       return words.every((word) => text.includes(word));
     })
     .map(({ hit }) => hit)

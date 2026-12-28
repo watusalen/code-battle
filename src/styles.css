@@ -15,6 +15,8 @@
   --mint: #1fb58f;
   --violet: #6a45f0;
   --muted: #5b6475;
+  /* Comfortable size for a finger (WCAG 2.5.5). */
+  --tap: 44px;
   --border: 2.5px solid var(--ink);
   --shadow: 0 4px 0 var(--ink);
   --shadow-lg: 0 5px 0 var(--ink);
@@ -37,8 +39,8 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--body);
-  font-size: 15px;
-  line-height: 1.45;
+  font-size: 1rem;
+  line-height: 1.5;
   min-height: 100vh;
 }
 
@@ -65,11 +67,26 @@ select {
 
 button {
   cursor: pointer;
+  /* No double-tap zoom delay on quick taps, such as + + +. */
+  touch-action: manipulation;
 }
 
 code {
   font-family: var(--mono);
   font-size: 0.9em;
+}
+
+/* Code in the middle of a sentence: its own letter, colour and background, so it never reads as prose. */
+.inline-code {
+  padding: 0.1em 0.35em;
+  border: 1px solid #c3d3f7;
+  border-radius: 6px;
+  background: #eaf0fe;
+  color: #1a4fb8;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 [hidden] {
@@ -86,7 +103,7 @@ code {
 }
 
 .small {
-  font-size: 12.5px;
+  font-size: 0.8125rem;
   font-weight: 400;
 }
 
@@ -123,7 +140,7 @@ code {
   border: var(--border);
   border-radius: 16px;
   box-shadow: var(--shadow);
-  font: 600 26px var(--display);
+  font: 600 1.625rem var(--display);
 }
 
 .nav-item {
@@ -133,7 +150,7 @@ code {
   border-radius: 16px;
   background: none;
   text-align: center;
-  font: 600 13px var(--display);
+  font: 600 0.8125rem var(--display);
   color: var(--muted);
 }
 
@@ -189,13 +206,9 @@ code {
 }
 
 .page-title {
-  font-size: 34px;
+  font-size: 2.125rem;
   line-height: 1.1;
   letter-spacing: -0.01em;
-}
-
-.page-sub {
-  color: var(--muted);
 }
 
 .sticker {
@@ -207,7 +220,7 @@ code {
   background: var(--coral);
   box-shadow: var(--shadow);
   color: #fff;
-  font: 600 18px var(--display);
+  font: 600 1.125rem var(--display);
 }
 
 .sticker.sticker-idle {
@@ -241,19 +254,20 @@ code {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 12px;
-  font: 600 18px var(--display);
+  font: 600 1.125rem var(--display);
 }
 
 .button {
   display: inline-flex;
   align-items: center;
+  min-height: var(--tap);
   gap: 8px;
   padding: 9px 18px;
   border: var(--border);
   border-radius: 14px;
   background: var(--paper);
   box-shadow: var(--shadow);
-  font: 600 16px var(--display);
+  font: 600 1rem var(--display);
   white-space: nowrap;
   transition: transform 0.06s, box-shadow 0.06s;
 }
@@ -281,6 +295,19 @@ code {
   color: #fff;
 }
 
+.button.quiet-danger {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: #b3262b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.button.quiet-danger:hover {
+  background: #ffe9e0;
+}
+
 .button.wide {
   width: 100%;
   justify-content: center;
@@ -299,7 +326,11 @@ code {
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: var(--paper);
-  font: 600 13px var(--display);
+  font: 600 0.8125rem var(--display);
+}
+
+button.chip {
+  min-height: 36px;
 }
 
 button.chip:hover {
@@ -317,7 +348,7 @@ button.chip:hover {
   border: 2px solid var(--ink);
   border-radius: 8px;
   background: var(--sun);
-  font: 600 12px var(--display);
+  font: 600 0.8125rem var(--display);
 }
 
 .dot {
@@ -335,7 +366,7 @@ button.chip:hover {
   border: 2px solid var(--ink);
   border-radius: 8px;
   background: #e8f0ff;
-  font: 600 13.5px var(--mono);
+  font: 600 0.8438rem var(--mono);
 }
 
 .callout {
@@ -343,7 +374,7 @@ button.chip:hover {
   border: 2px solid var(--ink);
   border-radius: 14px;
   background: #ffe9e0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .bubble {
@@ -352,7 +383,7 @@ button.chip:hover {
   border-radius: 18px;
   background: var(--paper);
   box-shadow: var(--shadow);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
@@ -522,7 +553,7 @@ button.chip:hover {
   border-radius: 14px;
   background: var(--sun);
   box-shadow: var(--shadow);
-  font: 600 20px var(--display);
+  font: 600 1.25rem var(--display);
 }
 
 .stage-icon-label {
@@ -530,7 +561,7 @@ button.chip:hover {
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: var(--paper);
-  font: 600 16px var(--display);
+  font: 600 1rem var(--display);
 }
 
 .stage-hint {
@@ -542,7 +573,7 @@ button.chip:hover {
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: var(--paper);
-  font: 600 13px var(--display);
+  font: 600 0.8125rem var(--display);
   opacity: 0.85;
   pointer-events: none;
   white-space: nowrap;
@@ -554,8 +585,8 @@ button.chip:hover {
   right: 10px;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: var(--tap);
+  height: var(--tap);
   border: 2px solid var(--ink);
   border-radius: 10px;
   background: var(--paper);
@@ -574,7 +605,7 @@ button.chip:hover {
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: var(--paper);
-  font: 600 15px var(--display);
+  font: 600 0.9375rem var(--display);
   font-variant-numeric: tabular-nums;
 }
 
@@ -619,13 +650,13 @@ button.chip:hover {
 
 .stat-label {
   color: var(--muted);
-  font: 600 11.5px var(--display);
+  font: 600 0.8125rem var(--display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .stat-value {
-  font: 600 26px/1.15 var(--display);
+  font: 600 1.625rem/1.15 var(--display);
   font-variant-numeric: tabular-nums;
 }
 
@@ -647,11 +678,12 @@ button.chip:hover {
 }
 
 .segmented button {
+  min-height: 40px;
   padding: 7px 0;
   border: 0;
   border-right: 2px solid var(--ink);
   background: var(--paper);
-  font: 600 14px var(--display);
+  font: 600 0.875rem var(--display);
 }
 
 .segmented button:last-child {
@@ -709,14 +741,14 @@ button.chip:hover {
 .roster li {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .roster-name {
   flex: 1;
   min-width: 0;
   display: grid;
-  font: 600 16px var(--display);
+  font: 600 1rem var(--display);
 }
 
 .roster-name code {
@@ -724,23 +756,63 @@ button.chip:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
-  font: 400 11.5px var(--mono);
+  font: 400 0.8125rem var(--mono);
+  letter-spacing: -0.03em;
+}
+
+.stepper {
+  display: flex;
+  flex: none;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.stepper button,
+.count-input {
+  height: 40px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: center;
+  font: 600 1rem var(--display);
+}
+
+.stepper button {
+  width: 30px;
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.stepper button:hover:not(:disabled) {
+  background: var(--sun);
+}
+
+.stepper button:active:not(:disabled) {
+  background: var(--ink);
+  color: #fff;
 }
 
 .count-input {
-  width: 56px;
-  height: 34px;
-  flex: none;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--paper);
-  text-align: center;
-  font: 600 16px var(--display);
+  width: 34px;
+  padding: 0;
+  border-inline: 2px solid var(--ink);
 }
 
-.count-input:disabled {
-  opacity: 0.45;
+.stepper :focus-visible {
+  outline-offset: -3px;
+}
+
+.stepper :disabled {
+  opacity: 0.4;
   cursor: not-allowed;
+}
+
+.roster-note {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .crowd-warning {
@@ -749,7 +821,7 @@ button.chip:hover {
   border: 2px solid var(--ink);
   border-radius: 12px;
   background: #fff1cc;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 /* Cartões de robô */
@@ -805,7 +877,7 @@ button.chip:hover {
 .robot-hits {
   flex: none;
   color: var(--ink);
-  font: 500 13px var(--display);
+  font: 500 0.8125rem var(--display);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -834,7 +906,7 @@ button.chip:hover {
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  font: 600 17px var(--display);
+  font: 600 1.0625rem var(--display);
 }
 
 .robot-card-body {
@@ -845,7 +917,7 @@ button.chip:hover {
 
 .robot-status {
   color: var(--muted);
-  font: 500 13px var(--display);
+  font: 500 0.8125rem var(--display);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -853,11 +925,11 @@ button.chip:hover {
 
 .meter-row {
   display: grid;
-  grid-template-columns: 64px 1fr 34px;
+  grid-template-columns: 4rem 1fr 2.2rem;
   align-items: center;
   gap: 8px;
   color: var(--ink);
-  font: 500 13px var(--display);
+  font: 500 0.8125rem var(--display);
 }
 
 .meter-value {
@@ -897,7 +969,7 @@ button.chip:hover {
   overflow-y: auto;
   display: grid;
   gap: 2px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -936,7 +1008,7 @@ button.chip:hover {
 }
 
 .results-head h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 
 .results-body {
@@ -974,7 +1046,7 @@ button.chip:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 600 15px var(--display);
+  font: 600 0.9375rem var(--display);
 }
 
 .podium-block {
@@ -986,7 +1058,7 @@ button.chip:hover {
   border-bottom: 0;
   border-radius: 14px 14px 0 0;
   box-shadow: var(--shadow-lg);
-  font: 600 32px var(--display);
+  font: 600 2rem var(--display);
 }
 
 .podium-1 {
@@ -1016,7 +1088,7 @@ button.chip:hover {
 
 .results h3 {
   margin-bottom: 4px;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 .results-table {
@@ -1029,7 +1101,7 @@ button.chip:hover {
   padding: 8px 10px;
   border-bottom: var(--border);
   color: var(--muted);
-  font: 600 12px var(--display);
+  font: 600 0.8125rem var(--display);
   letter-spacing: 0.06em;
   text-align: left;
   text-transform: uppercase;
@@ -1057,12 +1129,37 @@ button.chip:hover {
   border-radius: 16px;
   background: #fff8dc;
   overflow-x: auto;
-  font: 500 13.5px/1.65 var(--mono);
+  font: 500 0.8438rem/1.65 var(--mono);
   tab-size: 2;
 }
 
 .code-line {
   white-space: pre;
+}
+
+.code-frame {
+  position: relative;
+  min-width: 0;
+}
+
+.copy-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  font: 600 0.8125rem var(--display);
+}
+
+.copy-button:hover {
+  background: var(--sun);
+}
+
+.code-frame .code-block {
+  padding-top: 46px;
 }
 
 .tok-comment {
@@ -1109,6 +1206,16 @@ button.chip:hover {
   gap: 12px;
 }
 
+.workshop-list,
+.workshop-list > * {
+  min-width: 0;
+}
+
+.workshop-actions {
+  display: grid;
+  gap: 12px;
+}
+
 .workshop-list ul {
   list-style: none;
   display: grid;
@@ -1141,11 +1248,11 @@ button.chip:hover {
 
 .robot-pick strong {
   display: block;
-  font: 600 17px var(--display);
+  font: 600 1.0625rem var(--display);
 }
 
 .robot-pick small {
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 
 .robot-pick-placeholder {
@@ -1183,6 +1290,22 @@ button.chip:hover {
   background: #e8f0ff;
 }
 
+.save-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.save-state {
+  color: var(--muted);
+  font: 600 0.875rem var(--display);
+}
+
+.save-state.pending {
+  color: #8a4b00;
+}
+
 .workshop-empty {
   display: grid;
   gap: 8px;
@@ -1203,7 +1326,7 @@ button.chip:hover {
   margin: 0;
   padding: 14px 16px;
   border: 0;
-  font: 500 13.5px/1.65 var(--mono);
+  font: 500 0.8438rem/1.65 var(--mono);
   tab-size: 2;
   white-space: pre;
   overflow: scroll;
@@ -1211,6 +1334,53 @@ button.chip:hover {
 
 .editor-backdrop {
   pointer-events: none;
+}
+
+/* Line numbers: painted on the coloured copy, so the text the student types and selects never includes them. */
+.editor {
+  --gutter: 3.25rem;
+}
+
+.editor-backdrop {
+  padding-left: 0;
+}
+
+.editor-input {
+  padding-left: calc(var(--gutter) + 8px);
+}
+
+.editor-lines {
+  width: max-content;
+  min-width: 100%;
+  counter-reset: line;
+}
+
+.editor-lines .code-line {
+  counter-increment: line;
+}
+
+.editor-lines .code-line::before {
+  content: counter(line);
+  position: sticky;
+  left: 0;
+  display: inline-block;
+  width: var(--gutter);
+  margin-right: 8px;
+  padding-right: 10px;
+  border-right: 2px solid #d9cfa8;
+  background: #fff8dc;
+  color: #6b6650;
+  text-align: right;
+}
+
+.editor-lines .code-line.has-error,
+.editor-lines .code-line.has-error::before {
+  background: #ffd9d2;
+}
+
+.editor-lines .code-line.has-error::before {
+  color: #a11d22;
+  font-weight: 600;
 }
 
 .editor-input {
@@ -1235,7 +1405,7 @@ button.chip:hover {
   border: 2px solid var(--ink);
   border-radius: 12px;
   background: #fff1cc;
-  font-size: 12.5px;
+  font-size: 0.8125rem;
 }
 
 .validation {
@@ -1244,8 +1414,25 @@ button.chip:hover {
   gap: 16px;
 }
 
+.line-link {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--paper);
+  font: 600 0.875rem var(--display);
+}
+
+.line-link:hover {
+  background: var(--sun);
+}
+
+.validation .button {
+  margin-top: 10px;
+}
+
 .validation h3 {
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 .validation-ok {
@@ -1260,25 +1447,39 @@ button.chip:hover {
 
 .validation-error ul {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   margin: 0;
-  padding-left: 18px;
-  font: 500 13px var(--mono);
+  padding-left: 0;
+  list-style: none;
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
 
 /* ---------- Tutorial ---------- */
 
 .path {
+  --node-now: 66px;
   display: flex;
-  align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 20px;
+}
+
+/* Equal columns: each circle, its name and the line from the previous circle share the same centre. */
+.path-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: var(--node-now) auto;
+  place-items: center;
+  row-gap: 8px;
 }
 
 .path-line {
-  flex: 1;
+  position: absolute;
+  top: calc(var(--node-now) / 2 - 3px);
+  right: 50%;
+  width: 100%;
   height: 6px;
-  border-radius: 6px;
   background: var(--ink);
 }
 
@@ -1287,6 +1488,8 @@ button.chip:hover {
 }
 
 .node {
+  position: relative;
+  z-index: 1;
   width: 52px;
   height: 52px;
   flex: none;
@@ -1295,7 +1498,7 @@ button.chip:hover {
   border: var(--border);
   border-radius: 50%;
   background: var(--paper);
-  font: 600 22px var(--display);
+  font: 600 1.375rem var(--display);
 }
 
 .node:hover {
@@ -1309,33 +1512,19 @@ button.chip:hover {
 }
 
 .node.now {
-  width: 66px;
-  height: 66px;
+  width: var(--node-now);
+  height: var(--node-now);
   background: var(--sun);
   box-shadow: var(--shadow-lg);
   color: var(--ink);
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 
-.path-labels {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 20px;
-  font: 600 13px var(--display);
+.path-label {
+  align-self: start;
+  padding: 0 4px;
+  font: 600 0.8125rem var(--display);
   text-align: center;
-}
-
-.path-labels span {
-  flex: 1;
-}
-
-.path-labels span:first-child {
-  text-align: left;
-}
-
-.path-labels span:last-child {
-  text-align: right;
 }
 
 .step {
@@ -1353,11 +1542,12 @@ button.chip:hover {
 }
 
 .step-text h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 
 .step-text p {
-  font-size: 15.5px;
+  max-width: 70ch;
+  font-size: 0.9688rem;
 }
 
 .step-nav {
@@ -1380,7 +1570,7 @@ button.chip:hover {
   border: var(--border);
   border-radius: 16px;
   background: #dcf7ec;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .plain-list {
@@ -1400,7 +1590,7 @@ button.chip:hover {
   border-radius: 14px;
   background: var(--paper);
   box-shadow: var(--shadow);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .docs-chips {
@@ -1417,7 +1607,7 @@ button.chip:hover {
 
 .docs-section > p,
 .docs-section > ul {
-  max-width: 80ch;
+  max-width: 70ch;
 }
 
 .api-grid {
@@ -1434,8 +1624,8 @@ button.chip:hover {
 }
 
 .api-card .code-block {
-  padding: 10px 12px;
-  font-size: 12.5px;
+  padding: 46px 12px 10px;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -1445,7 +1635,7 @@ button.chip:hover {
 }
 
 .example h3 {
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .reference-table {
@@ -1457,7 +1647,7 @@ button.chip:hover {
   padding: 8px 10px;
   border-bottom: var(--border);
   color: var(--muted);
-  font: 600 12px var(--display);
+  font: 600 0.8125rem var(--display);
   letter-spacing: 0.06em;
   text-align: left;
   text-transform: uppercase;
@@ -1494,7 +1684,7 @@ button.chip:hover {
 
 .sprite-gallery code {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 0.8125rem;
 }
 
 /* ---------- Responsivo ---------- */
@@ -1538,6 +1728,23 @@ button.chip:hover {
     max-height: 260px;
   }
 
+  /* The list of robots becomes one row that slides sideways, so the editor is not pushed off the screen. */
+  .workshop-list ul {
+    display: flex;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
+    scroll-snap-type: x proximity;
+  }
+
+  .workshop-list li {
+    flex: 0 0 min(230px, 70%);
+    scroll-snap-align: start;
+  }
+
+  .workshop-actions {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+
   .workshop,
   .step,
   .results-body {
@@ -1550,26 +1757,81 @@ button.chip:hover {
     flex-direction: column;
   }
 
+  /* One row that stays at the top: the four sections are always one tap away. */
   .rail {
-    position: static;
+    z-index: 20;
     width: 100%;
     height: auto;
     flex-direction: row;
-    justify-content: center;
-    flex-wrap: wrap;
-    padding: 10px;
+    gap: 4px;
+    padding: 6px 8px 9px;
     border-right: 0;
     border-bottom: var(--border);
   }
 
   .rail-logo {
-    margin: 0 8px 0 0;
-    width: 44px;
-    height: 44px;
+    display: none;
+  }
+
+  .nav-item {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 4px 0;
+  }
+
+  .nav-icon {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 2px;
+    border-radius: 8px;
+  }
+
+  .page-title {
+    font-size: 1.75rem;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .workshop-editor {
+    padding: 0;
+  }
+
+  .workshop-actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 
   .content {
     padding: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Seven names do not fit side by side on a phone; the title of the step is right below. */
+  .path {
+    --node-now: 44px;
+  }
+
+  .path-label {
+    display: none;
+  }
+
+  .path-line.off {
+    background: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 6px);
+  }
+
+  .node {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+  }
+
+  .node.now {
+    font-size: 1.25rem;
   }
 }
 
@@ -1585,4 +1847,25 @@ button.chip:hover {
 * {
   font-variant-ligatures: none !important;
   font-feature-settings: 'liga' 0, 'calt' 0 !important;
+}
+
+/* Fingers need more room than a mouse, and Safari on iPhone zooms the page into any field under 16px. */
+@media (pointer: coarse) {
+  .stepper button,
+  .count-input,
+  .segmented button,
+  button.chip,
+  .copy-button,
+  .line-link {
+    min-height: var(--tap);
+  }
+
+  .stepper button {
+    width: var(--tap);
+  }
+
+  .docs-search,
+  .editor-layer {
+    font-size: 1rem;
+  }
 }

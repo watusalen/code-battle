@@ -8,7 +8,7 @@ import { BattleCanvas } from './BattleCanvas';
 import { ArenaStage } from './ArenaStage';
 import { BattleControls } from './BattleControls';
 import { createSession, describeEvents, formatSeconds, takeSnapshot, type BattleSnapshot } from './battleSession';
-import { RosterPanel } from './RosterPanel';
+import { limitCount, RosterPanel } from './RosterPanel';
 
 const LOG_LIMIT = 80;
 
@@ -20,9 +20,11 @@ interface BattleScreenProps {
   readonly visible: boolean;
   /** Robots written in the workshop that compiled successfully. */
   readonly customRobots: readonly RobotBlueprint[];
+  /** A robot the workshop asked to try out. Each request is a new object, so asking twice works twice. */
+  readonly entrant: { readonly id: string } | null;
 }
 
-export function BattleScreen({ visible, customRobots }: BattleScreenProps) {
+export function BattleScreen({ visible, customRobots, entrant }: BattleScreenProps) {
   const catalog = useMemo(() => [...BUILT_IN_ROBOTS, ...customRobots], [customRobots]);
   const [roster, setRoster] = useState<Roster>(DEFAULT_ROSTER);
   // A battle is built from a "setup". Saving a robot in the workshop changes the catalog but must not
@@ -94,6 +96,18 @@ export function BattleScreen({ visible, customRobots }: BattleScreenProps) {
     startWhenReady.current = true;
     setSetup((current) => ({ catalog, seed: current.seed }));
   };
+  const handledEntrant = useRef<typeof entrant>(null);
+  useEffect(() => {
+    if (!entrant || handledEntrant.current === entrant) return;
+    handledEntrant.current = entrant;
+    setRoster((current) => {
+      if ((current[entrant.id] ?? 0) > 0) return current;
+      const others = catalog.reduce((sum, blueprint) => sum + (current[blueprint.id] ?? 0), 0);
+      return { ...current, [entrant.id]: limitCount(1, others).count };
+    });
+    setSetup({ catalog, seed: randomSeed() });
+  }, [entrant, catalog]);
+
   const newBattle = () => setSetup({ catalog, seed: randomSeed() });
 
   /** A click on the arena: start, pause, continue or, at the end, replay. */
@@ -177,6 +191,7 @@ export function BattleScreen({ visible, customRobots }: BattleScreenProps) {
             <h2 className="panel-title">
               Registro da batalha {state === 'running' && <span className="badge">ao vivo</span>}
             </h2>
+            {log.length === 0 && <p className="muted">Os tiros, acertos e eliminações aparecem aqui quando a batalha começar.</p>}
             <ol className="battle-log">
               {log.map((line, index) => (
                 <li key={`${log.length - index}-${line}`}>{line}</li>

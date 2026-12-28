@@ -102,14 +102,14 @@ export const GUIDE: readonly GuideSection[] = [
         type: 'text',
         paragraphs: [
           `A batalha é dividida em turnos. Na velocidade normal passam ${turnsPerSecond} turnos por segundo.`,
-          'A cada turno, o jogo chama o método executeTurn() do seu robô, uma vez. É nele que você olha em volta e decide o que fazer: andar, girar, mirar, atirar. Quando o método termina, o turno do seu robô acaba.',
-          'Você não controla o robô durante a luta. Você escreve a lógica no executeTurn(), e o robô repete essa lógica sozinho, turno após turno, até a batalha acabar.',
+          'A cada turno, o jogo chama o método `executeTurn()` do seu robô, uma vez. É nele que você olha em volta e decide o que fazer: andar, girar, mirar, atirar. Quando o método termina, o turno do seu robô acaba.',
+          'Você não controla o robô durante a luta. Você escreve a lógica no `executeTurn()`, e o robô repete essa lógica sozinho, turno após turno, até a batalha acabar.',
         ],
       },
       {
         type: 'text',
         paragraphs: [
-          'Guarde esta regra, porque ela explica muitos erros: o executeTurn() começa do zero a cada turno. Tudo o que você cria dentro dele (const, let) some quando ele termina. Para lembrar de algo de um turno para o outro, use atributos da classe (veja a seção “Lembrar coisas”).',
+          'Guarde esta regra, porque ela explica muitos erros: o `executeTurn()` começa do zero a cada turno. Tudo o que você cria dentro dele (`const`, `let`) some quando ele termina. Para lembrar de algo de um turno para o outro, use atributos da classe (veja a seção “Lembrar coisas”).',
           'Todos os robôs olham a arena ao mesmo tempo, antes de qualquer um agir. Então não importa quem está primeiro na lista.',
         ],
       },
@@ -144,17 +144,17 @@ export const GUIDE: readonly GuideSection[] = [
         type: 'table',
         head: ['Parte', 'O que é'],
         rows: [
-          ['class MeuRobo extends Robot', 'Cria o seu robô. “extends Robot” quer dizer: ele herda tudo o que um robô sabe fazer (andar, atirar, usar o radar, ter vida). O nome MeuRobo é você quem escolhe.'],
+          ['class MeuRobo extends Robot', 'Cria o seu robô. `extends Robot` quer dizer: ele herda tudo o que um robô sabe fazer (andar, atirar, usar o radar, ter vida). O nome `MeuRobo` é você quem escolhe.'],
           ['getName()', 'O nome que aparece na arena, com até 18 letras. Escolha um nome só seu: se dois robôs tiverem o mesmo nome, ninguém sabe quem é quem.'],
-          ['protected executeTurn(): void', 'O cérebro do robô, chamado uma vez por turno. Escreva exatamente assim, com “protected”.'],
-          ['this', 'Quer dizer “este robô”. Tudo o que o robô sabe ou faz começa com this. (this.move(), this.getHealth()...).'],
+          ['protected executeTurn(): void', 'O cérebro do robô, chamado uma vez por turno. Escreva exatamente assim, com `protected`.'],
+          ['this', 'Quer dizer “este robô”. Tudo o que o robô sabe ou faz começa com `this.` (`this.move()`, `this.getHealth()`...).'],
           ['{ }', 'Cada par de chaves abre e fecha um bloco. Se faltar uma, o editor mostra “Linha N: ... expected”.'],
         ],
       },
       {
         type: 'text',
         paragraphs: [
-          'Além desses, existem três métodos opcionais: getColor() (a cor do robô), getSprite() (o desenho) e getStrategy() (uma frase que descreve a sua estratégia). Eles só mudam a aparência e o texto mostrado; não deixam o robô mais forte.',
+          'Além desses, existem três métodos opcionais: `getColor()` (a cor do robô), `getSprite()` (o desenho) e `getStrategy()` (uma frase que descreve a sua estratégia). Eles só mudam a aparência e o texto mostrado; não deixam o robô mais forte.',
         ],
       },
     ],
@@ -166,8 +166,8 @@ export const GUIDE: readonly GuideSection[] = [
       {
         type: 'list',
         items: [
-          `A arena é um quadrado de ${arena.getSize()} de lado, e o ponto (0, 0) fica exatamente no meio dela. As paredes ficam em x e y iguais a -${half} e ${half}.`,
-          'x aumenta para a direita (e fica negativo à esquerda do meio). y aumenta para BAIXO (e fica negativo acima do meio), ao contrário do que se aprende em matemática.',
+          `A arena é um quadrado de ${arena.getSize()} de lado, e o ponto \`(0, 0)\` fica exatamente no meio dela. As paredes ficam em \`x\` e \`y\` iguais a -${half} e ${half}.`,
+          '`x` aumenta para a direita (e fica negativo à esquerda do meio). `y` aumenta para BAIXO (e fica negativo acima do meio), ao contrário do que se aprende em matemática.',
           'Um ângulo é medido em graus. Veja o desenho abaixo. Ângulo positivo gira no sentido horário (para a direita, na tela).',
         ],
       },
@@ -192,10 +192,10 @@ x = -${half}  +-------------+-------------+  x = ${half}
       {
         type: 'text',
         paragraphs: [
-          'O robô tem duas direções independentes: a do corpo (getHeading(): para onde ele anda) e a da arma (getAimAngle(): para onde ele atira). Você pode andar para um lado e mirar para outro.',
+          'O robô tem duas direções independentes: a do corpo (`getHeading()`: para onde ele anda) e a da arma (`getAimAngle()`: para onde ele atira). Você pode andar para um lado e mirar para outro.',
           'No começo da batalha cada robô aparece em um lugar sorteado da arena, virado para uma direção também sorteada. Você não sabe onde vai começar: seu robô precisa procurar os inimigos.',
           'O radar enxerga em volta inteira. Você não precisa virar para ver um inimigo atrás de você.',
-          'Uma posição é um objeto com x e y. Ela também sabe fazer contas:',
+          'Uma posição é um objeto com `x` e `y`. Ela também sabe fazer contas:',
         ],
       },
       {
@@ -235,13 +235,13 @@ this.setStatus('Distância: ' + Math.round(longe));`),
         head: ['O quê', 'Valor', 'Explicando'],
         rows: [
           ['Vida', `${Robot.MAX_HEALTH}`, 'Começa cheia e não se recupera. Chegou a zero, o robô é destruído.'],
-          ['Energia', `${Robot.MAX_ENERGY} (volta ${n(Robot.ENERGY_REGEN_PER_TICK)} por turno)`, 'Cada tiro gasta energia. Sem energia suficiente, o fire() não atira.'],
-          ['Potência do tiro', `de ${n(Weapon.MIN_POWER)} a ${n(Weapon.MAX_POWER)}`, 'Valor que você passa ao fire(). Fora dessa faixa, dá erro e o robô é desligado.'],
+          ['Energia', `${Robot.MAX_ENERGY} (volta ${n(Robot.ENERGY_REGEN_PER_TICK)} por turno)`, 'Cada tiro gasta energia. Sem energia suficiente, o `fire()` não atira.'],
+          ['Potência do tiro', `de ${n(Weapon.MIN_POWER)} a ${n(Weapon.MAX_POWER)}`, 'Valor que você passa ao `fire()`. Fora dessa faixa, dá erro e o robô é desligado.'],
           ['Dano de um tiro', `potência × ${n(weapon.damagePerPower)}`, `Potência ${n(Weapon.MAX_POWER)} tira ${n(Weapon.MAX_POWER * weapon.damagePerPower)} de vida do inimigo.`],
           ['Energia gasta', `potência × ${n(weapon.energyPerPower)}`, `Potência ${n(Weapon.MAX_POWER)} gasta ${n(Weapon.MAX_POWER * weapon.energyPerPower)}; com energia cheia dá para uns ${fullPowerShots} tiros seguidos.`],
           ['Recarga da arma', `${weapon.cooldownTicks} turnos`, 'Depois de atirar, a arma precisa esperar para atirar de novo.'],
           ['Velocidade da bala', `${weapon.bulletSpeed} por turno`, `Atravessar a arena leva uns ${Math.round(arena.getSize() / weapon.bulletSpeed)} turnos: por isso vale mirar onde o inimigo vai estar.`],
-          ['Andar', `até ${n(movement.maxSpeed)} por turno`, 'Limite por turno, somando todas as chamadas de move().'],
+          ['Andar', `até ${n(movement.maxSpeed)} por turno`, 'Limite por turno, somando todas as chamadas de `move()`.'],
           ['Girar o corpo', `até ${movement.maxTurnRate}° por turno`, `Virar 90° leva ${Math.ceil(90 / movement.maxTurnRate)} turnos.`],
           ['Girar a arma', `até ${weapon.turnRate}° por turno`, 'Mirar também leva tempo.'],
           ['Radar', `${radarRange} de alcance`, 'Quem está mais longe que isso não aparece.'],
@@ -268,8 +268,8 @@ this.setStatus('Distância: ' + Math.round(longe));`),
         items: [
           {
             signature: 'getNearestEnemy()',
-            what: 'O inimigo mais próximo dentro do alcance do radar. Se não houver ninguém ao alcance, devolve undefined, que quer dizer “nada”.',
-            careful: 'Sempre teste se existe antes de usar: if (!enemy) { ...; return; }. Usar enemy.position sem testar derruba o robô quando o radar está vazio.',
+            what: 'O inimigo mais próximo dentro do alcance do radar. Se não houver ninguém ao alcance, devolve `undefined`, que quer dizer “nada”.',
+            careful: 'Sempre teste se existe antes de usar: `if (!enemy) { ...; return; }`. Usar `enemy.position` sem testar derruba o robô quando o radar está vazio.',
             example: turn(`const enemy = this.getNearestEnemy();
 if (!enemy) {
   this.searchForEnemies();
@@ -279,7 +279,7 @@ this.setStatus('Vendo ' + enemy.label + ' a ' + Math.round(enemy.distance));`),
           },
           {
             signature: 'getWeakestEnemy()',
-            what: 'O inimigo com menos vida entre os que o radar enxerga (ou undefined).',
+            what: 'O inimigo com menos vida entre os que o radar enxerga (ou `undefined`).',
             example: turn(`const alvo = this.getWeakestEnemy();
 if (alvo && this.aimAt(alvo.position)) {
   this.fire(2);
@@ -287,7 +287,7 @@ if (alvo && this.aimAt(alvo.position)) {
           },
           {
             signature: 'getEnemies()',
-            what: 'A lista de todos os inimigos no radar, do mais perto ao mais longe. Pode estar vazia: confira com .length.',
+            what: 'A lista de todos os inimigos no radar, do mais perto ao mais longe. Pode estar vazia: confira com `.length`.',
             example: turn(`for (const enemy of this.getEnemies()) {
   if (enemy.distance < 200) {
     this.setStatus('Perigo: ' + enemy.label + ' está muito perto!');
@@ -296,7 +296,7 @@ if (alvo && this.aimAt(alvo.position)) {
           },
           {
             signature: 'findIncomingBullet()',
-            what: `Uma bala de outro robô que está vindo na sua direção e vai passar perto de você (ou undefined). Ela só aparece quando já está bem perto: a menos de ${Robot.DODGE_RANGE} de distância. Use junto com evade().`,
+            what: `Uma bala de outro robô que está vindo na sua direção e vai passar perto de você (ou \`undefined\`). Ela só aparece quando já está bem perto: a menos de ${Robot.DODGE_RANGE} de distância. Use junto com \`evade()\`.`,
             example: turn(`const bala = this.findIncomingBullet();
 if (bala) {
   this.evade(bala);
@@ -306,28 +306,28 @@ if (bala) {
           { signature: 'getIncomingBullets()', what: 'A lista de todas as balas de outros robôs que o radar enxerga.' },
           { signature: 'getHealth()', what: 'Sua vida agora (um número de 0 a 100).' },
           { signature: 'getEnergy()', what: 'Sua energia agora (um número de 0 a 100).' },
-          { signature: 'getPosition()', what: 'Onde você está: uma posição com x e y.' },
+          { signature: 'getPosition()', what: 'Onde você está: uma posição com `x` e `y`.' },
           { signature: 'getHeading()', what: 'Para onde o corpo aponta, em graus.' },
           { signature: 'getAimAngle()', what: 'Para onde a arma aponta, em graus.' },
           { signature: 'getSpeed()', what: 'Quanto o robô andou no turno anterior (negativo se foi de ré). Durante o turno atual esse valor não muda, por mais que você ande.' },
           { signature: 'getMaxSpeed()', what: 'O máximo que dá para andar em um turno.' },
           {
             signature: 'canFire(potência)',
-            what: 'true se a arma já recarregou e há energia para um tiro dessa potência.',
+            what: '`true` se a arma já recarregou e há energia para um tiro dessa potência.',
             example: turn(`if (this.canFire(3)) {
   this.setStatus('Arma pronta!');
 }`),
           },
           {
             signature: 'hasCollided()',
-            what: 'true se, no turno anterior, o robô bateu em uma parede ou em outro robô.',
+            what: '`true` se, no turno anterior, o robô bateu em uma parede ou em outro robô.',
             example: turn(`if (this.hasCollided()) {
   this.setStatus('Bati em alguma coisa!');
 }`),
           },
           {
             signature: 'getArenaSize()',
-            what: `O comprimento do lado da arena (um número, ${arena.getSize()}). Como o centro é (0, 0), as paredes ficam a metade disso para cada lado.`,
+            what: `O comprimento do lado da arena (um número, ${arena.getSize()}). Como o centro é \`(0, 0)\`, as paredes ficam a metade disso para cada lado.`,
             example: turn(`const limite = this.getArenaSize() / 2;
 if (Math.abs(this.getPosition().x) > limite - 60) {
   this.setStatus('Perto da parede');
@@ -346,7 +346,7 @@ if (Math.abs(this.getPosition().x) > limite - 60) {
         type: 'text',
         paragraphs: [
           'Quando o radar enxerga algo, você recebe um contato: uma fotografia daquele instante. Os campos são só para ler, e tentar mudar algum deles dá erro.',
-          'Exemplo: um inimigo a 300 de distância, exatamente na direção 0° (para a direita, na tela), teria distance = 300 e bearing = 0, não importa para onde o seu robô esteja apontando.',
+          'Exemplo: um inimigo a 300 de distância, exatamente na direção 0° (para a direita, na tela), teria `distance = 300` e `bearing = 0`, não importa para onde o seu robô esteja apontando.',
         ],
       },
       {
@@ -354,7 +354,7 @@ if (Math.abs(this.getPosition().x) > limite - 60) {
         head: ['Campo', 'O que é'],
         rows: [
           ['label', 'O nome do robô (nas balas, “Bala”).'],
-          ['position', 'Onde ele está (uma posição com x e y).'],
+          ['position', 'Onde ele está (uma posição com `x` e `y`).'],
           ['distance', 'A distância dele até você.'],
           ['bearing', 'O ângulo de você até ele, em graus, contado como no desenho da seção 3. Para virar o corpo ou a arma para ele, use este valor.'],
           ['heading', 'Para onde ele está apontando. Em uma bala, é a direção em que ela viaja.'],
@@ -372,7 +372,7 @@ if (Math.abs(this.getPosition().x) > limite - 60) {
       {
         type: 'text',
         paragraphs: [
-          'Estas são as ações básicas. Elas só funcionam dentro do executeTurn(), e cada uma tem um limite por turno: pedir mais do que o limite não adianta, o excesso é ignorado.',
+          'Estas são as ações básicas. Elas só funcionam dentro do `executeTurn()`, e cada uma tem um limite por turno: pedir mais do que o limite não adianta, o excesso é ignorado.',
         ],
       },
       {
@@ -400,8 +400,8 @@ if (enemy) {
           },
           {
             signature: 'aimAt(posição)',
-            what: `Gira a arma em direção a um ponto (no máximo ${weapon.turnRate}° por turno). Devolve true quando a arma já está apontando para lá, e false enquanto ainda está girando.`,
-            careful: 'A arma gira devagar. Atirar com aimAt() devolvendo false é atirar para o lado errado. Por isso o padrão é: if (this.aimAt(...)) { this.fire(...); }.',
+            what: `Gira a arma em direção a um ponto (no máximo ${weapon.turnRate}° por turno). Devolve \`true\` quando a arma já está apontando para lá, e \`false\` enquanto ainda está girando.`,
+            careful: 'A arma gira devagar. Atirar com `aimAt()` devolvendo `false` é atirar para o lado errado. Por isso o padrão é: `if (this.aimAt(...)) { this.fire(...); }`.',
             example: turn(`const enemy = this.getNearestEnemy();
 if (!enemy) return;
 
@@ -411,11 +411,11 @@ if (this.aimAt(enemy.position)) {
           },
           {
             signature: 'aimToward(ângulo)',
-            what: 'Como o aimAt(), mas recebe um ângulo em vez de uma posição. Devolve quantos graus ainda faltam.',
+            what: 'Como o `aimAt()`, mas recebe um ângulo em vez de uma posição. Devolve quantos graus ainda faltam.',
           },
           {
             signature: 'fire(potência)',
-            what: `Atira na direção da arma (não do corpo). A potência vai de ${n(Weapon.MIN_POWER)} a ${n(Weapon.MAX_POWER)}. Devolve true se o tiro saiu e false se a arma está recarregando ou falta energia.`,
+            what: `Atira na direção da arma (não do corpo). A potência vai de ${n(Weapon.MIN_POWER)} a ${n(Weapon.MAX_POWER)}. Devolve \`true\` se o tiro saiu e \`false\` se a arma está recarregando ou falta energia.`,
             careful: `Potência fora da faixa (por exemplo ${n(Weapon.MAX_POWER + 1)}, ou 0) é um erro: o robô é desligado. Se sua potência vem de uma conta, confira os limites.`,
           },
           {
@@ -463,7 +463,7 @@ if (enemy) {
           },
           {
             signature: 'evade(bala)',
-            what: 'Vira e anda para o lado, saindo do caminho da bala que você recebeu de findIncomingBullet(). Como a bala só aparece quando já está muito perto, desviar é o último recurso: se der, mantenha o robô sempre em movimento.',
+            what: 'Vira e anda para o lado, saindo do caminho da bala que você recebeu de `findIncomingBullet()`. Como a bala só aparece quando já está muito perto, desviar é o último recurso: se der, mantenha o robô sempre em movimento.',
           },
           {
             signature: 'predictPosition(contato)',
@@ -495,9 +495,9 @@ this.drive(direcao, this.getMaxSpeed());`),
       {
         type: 'text',
         paragraphs: [
-          'Lembra da regra da seção 1? Variáveis criadas dentro do executeTurn() somem no fim do turno. Para guardar algo, crie um atributo da classe, fora do executeTurn(), com private.',
-          'No exemplo, tiros é criado uma vez com valor 0 e vive durante toda a batalha. this.tiros++ soma 1 a ele.',
-          'Repare no &&: o fire(2) só roda se o aimAt() devolver true. Então o tiro só é contado quando saiu de verdade.',
+          'Lembra da regra da seção 1? Variáveis criadas dentro do `executeTurn()` somem no fim do turno. Para guardar algo, crie um atributo da classe, fora do `executeTurn()`, com `private`.',
+          'No exemplo, `tiros` é criado uma vez com valor 0 e vive durante toda a batalha. `this.tiros++` soma 1 a ele.',
+          'Repare no `&&`: o `fire(2)` só roda se o `aimAt()` devolver `true`. Então o tiro só é contado quando saiu de verdade.',
         ],
       },
       {
@@ -609,21 +609,21 @@ protected executeTurn(): void {
         type: 'table',
         head: ['Mensagem', 'O que significa', 'Como resolver'],
         rows: [
-          ["Cannot read properties of undefined (reading 'position')", 'Você usou o inimigo sem testar se ele existe. Acontece quando o radar está vazio.', 'Escreva if (!enemy) { this.searchForEnemies(); return; } antes de usar.'],
-          ['Potência de tiro inválida (99)', 'O número passado ao fire() está fora da faixa permitida.', `Use um valor de ${n(Weapon.MIN_POWER)} a ${n(Weapon.MAX_POWER)}.`],
-          [`O robô demorou mais de ${TURN_TIMEOUT_MS} ms para responder`, 'O executeTurn() não terminou a tempo: quase sempre é um while (true) ou um laço que nunca acaba.', 'Revise os laços. No executeTurn(), quase nunca é preciso um while.'],
-          [`O robô demorou mais de ${SLOW_TURN_MS} ms para decidir em mais de ${MAX_SLOW_TURNS} turnos`, 'O robô é lento demais: a cada turno ele faz contas pesadas. Um robô lento atrasaria a batalha de todos.', 'Simplifique as contas do executeTurn(). Um turno normal leva menos de 1 ms.'],
-          ['O robô pediu ações demais em um turno', 'Mais de 100 chamadas de move, turn, aimAt, fire ou setStatus em um turno, normalmente por causa de um laço.', 'Faça no máximo as ações necessárias: cada ação extra além do limite do turno não faz efeito algum.'],
+          ["Cannot read properties of undefined (reading 'position')", 'Você usou o inimigo sem testar se ele existe. Acontece quando o radar está vazio.', 'Escreva `if (!enemy) { this.searchForEnemies(); return; }` antes de usar.'],
+          ['Potência de tiro inválida (99)', 'O número passado ao `fire()` está fora da faixa permitida.', `Use um valor de ${n(Weapon.MIN_POWER)} a ${n(Weapon.MAX_POWER)}.`],
+          [`O robô demorou mais de ${TURN_TIMEOUT_MS} ms para responder`, 'O `executeTurn()` não terminou a tempo: quase sempre é um `while (true)` ou um laço que nunca acaba.', 'Revise os laços. No `executeTurn()`, quase nunca é preciso um `while`.'],
+          [`O robô demorou mais de ${SLOW_TURN_MS} ms para decidir em mais de ${MAX_SLOW_TURNS} turnos`, 'O robô é lento demais: a cada turno ele faz contas pesadas. Um robô lento atrasaria a batalha de todos.', 'Simplifique as contas do `executeTurn()`. Um turno normal leva menos de 1 ms.'],
+          ['O robô pediu ações demais em um turno', 'Mais de 100 chamadas de `move()`, `turn()`, `aimAt()`, `fire()` ou `setStatus()` em um turno, normalmente por causa de um laço.', 'Faça no máximo as ações necessárias: cada ação extra além do limite do turno não faz efeito algum.'],
           ['Linha N: ... expected', 'Erro de escrita: faltou fechar um parêntese, uma chave ou aspas.', 'Olhe a linha indicada e a anterior.'],
-          ['Declare uma classe que estende Robot', 'Faltou o “extends Robot” na primeira linha.', 'Escreva class MeuRobo extends Robot {'],
-          ['Implemente o método executeTurn()', 'A classe não tem o método executeTurn().', 'Acrescente protected executeTurn(): void { }'],
+          ['Declare uma classe que estende Robot', 'Faltou o `extends Robot` na primeira linha.', 'Escreva `class MeuRobo extends Robot {`'],
+          ['Implemente o método executeTurn()', 'A classe não tem o método `executeTurn()`.', 'Acrescente `protected executeTurn(): void { }`'],
         ],
       },
       {
         type: 'text',
         paragraphs: [
-          'O robô não anda, não gira ou não atira e não deu erro? Quase sempre é a lógica. Use setStatus() em cada ramo do código e observe o cartão do robô: ele mostra qual ramo está rodando.',
-          'Dois enganos clássicos: o robô nunca atira porque aimAt() nunca devolve true (o alvo está sempre em movimento ou a mira está errada), e o robô gira sem parar porque turn() recebe sempre um número fixo (para virar até um alvo, use turnToward()).',
+          'O robô não anda, não gira ou não atira e não deu erro? Quase sempre é a lógica. Use `setStatus()` em cada ramo do código e observe o cartão do robô: ele mostra qual ramo está rodando.',
+          'Dois enganos clássicos: o robô nunca atira porque `aimAt()` nunca devolve `true` (o alvo está sempre em movimento ou a mira está errada), e o robô gira sem parar porque `turn()` recebe sempre um número fixo (para virar até um alvo, use `turnToward()`).',
         ],
       },
       {
@@ -678,11 +678,11 @@ protected executeTurn(): void {
         items: [
           'Podem lutar quantos robôs você quiser (no mínimo 2). Com muitos robôs a batalha pode ficar lenta.',
           `Vence o último robô vivo. Depois de ${Battle.DEFAULT_MAX_TICKS / turnsPerSecond / 60} minutos, vence quem tiver mais vida (se empatar, quem causou mais dano; se ainda empatar, é empate).`,
-          'Se o executeTurn() lançar um erro, ou demorar demais para decidir, o robô é desligado (destruído) e o motivo aparece no Registro da batalha. Os outros continuam lutando.',
+          'Se o `executeTurn()` lançar um erro, ou demorar demais para decidir, o robô é desligado (destruído) e o motivo aparece no Registro da batalha. Os outros continuam lutando.',
           'O código de cada robô roda isolado, longe da página do jogo. A cada turno ele recebe só o que o radar enxerga e devolve as ações que quer fazer. Quem aplica as ações, com todos os limites, é o jogo.',
-          'Por isso, redefinir métodos como getHealth() ou receiveDamage() não dá nenhuma vantagem: só as ações contam.',
-          'getName(), getColor(), getSprite() e getStrategy() são lidos uma vez, quando o robô é carregado. Se falharem, o jogo usa um valor padrão.',
-          'Se o seu robô usa Math.random(), a mesma batalha (mesma seed) pode sair diferente a cada vez, porque só as posições iniciais seguem a seed.',
+          'Por isso, redefinir métodos como `getHealth()` ou `receiveDamage()` não dá nenhuma vantagem: só as ações contam.',
+          '`getName()`, `getColor()`, `getSprite()` e `getStrategy()` são lidos uma vez, quando o robô é carregado. Se falharem, o jogo usa um valor padrão.',
+          'Se o seu robô usa `Math.random()`, a mesma batalha (mesma seed) pode sair diferente a cada vez, porque só as posições iniciais seguem a seed.',
           'O editor encontra erros de escrita e de execução, mas não confere os tipos (se você passar um texto onde se espera um número, ele não avisa).',
         ],
       },

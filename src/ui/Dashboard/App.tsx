@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { BattleScreen } from '../Battlefield/BattleScreen';
 import { DocsPage } from '../Docs/DocsPage';
 import { TutorialPage } from '../Tutorial/TutorialPage';
@@ -60,6 +60,19 @@ export function App() {
   const workshop = useWorkshop();
   const [selectedRobotId, setSelectedRobotId] = useState<string | null>(null);
 
+  const [entrant, setEntrant] = useState<{ readonly id: string } | null>(null);
+
+  // Each section starts at its top, instead of at the height the previous one was scrolled to.
+  useLayoutEffect(() => {
+    // Braces on purpose: recent browsers return a promise here, and React would take it for a clean-up function.
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeTab]);
+
+  const testInArena = (id: string) => {
+    setEntrant({ id });
+    setActiveTab('battle');
+  };
+
   const openInWorkshop = (source: string) => {
     setSelectedRobotId(workshop.addRobot(source));
     setActiveTab('workshop');
@@ -82,10 +95,10 @@ export function App() {
       {/* Every section stays mounted: a running match, unsaved code, the tutorial step and the guide search survive a visit to the other tabs. */}
       <main className="content">
         <div hidden={activeTab !== 'battle'}>
-          <BattleScreen visible={activeTab === 'battle'} customRobots={workshop.blueprints} />
+          <BattleScreen visible={activeTab === 'battle'} customRobots={workshop.blueprints} entrant={entrant} />
         </div>
         <div hidden={activeTab !== 'workshop'}>
-          <WorkshopPage workshop={workshop} selectedId={selectedRobotId} onSelect={setSelectedRobotId} />
+          <WorkshopPage workshop={workshop} selectedId={selectedRobotId} onSelect={setSelectedRobotId} onTest={testInArena} />
         </div>
         <div hidden={activeTab !== 'tutorial'}>
           <TutorialPage onOpenInWorkshop={openInWorkshop} />

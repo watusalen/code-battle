@@ -31,6 +31,12 @@ export function RosterPanel({ catalog, roster, locked, onChange, onNewBattle }: 
   const [typing, setTyping] = useState<Readonly<Record<string, string>>>({});
   const [notice, setNotice] = useState<string | null>(null);
 
+  const step = (id: string, change: number) => {
+    const { count } = limitCount((roster[id] ?? 0) + change, total - (roster[id] ?? 0));
+    setNotice(null);
+    onChange({ ...roster, [id]: count });
+  };
+
   const type = (id: string, raw: string) => {
     const digits = raw.replace(/\D/g, '').slice(0, 3);
     const { count, cut } = limitCount(digits === '' ? 0 : Number(digits), total - (roster[id] ?? 0));
@@ -52,11 +58,15 @@ export function RosterPanel({ catalog, roster, locked, onChange, onNewBattle }: 
       <ul className="roster">
         {catalog.map((blueprint) => (
           <li key={blueprint.id}>
-            <SpritePreview appearance={blueprint.preview.appearance} size={40} />
+            <SpritePreview appearance={blueprint.preview.appearance} size={32} />
             <span className="roster-name">
               {blueprint.preview.label}
-              <code>{blueprint.builtIn ? blueprint.className : `${blueprint.className} · seu robô`}</code>
+              <code title={blueprint.className}>{blueprint.builtIn ? blueprint.className : `${blueprint.className} (seu)`}</code>
             </span>
+            <span className="stepper" role="group" aria-label={blueprint.preview.label}>
+            <button type="button" disabled={locked || (roster[blueprint.id] ?? 0) === 0} aria-label={`Tirar um ${blueprint.preview.label}`} onClick={() => step(blueprint.id, -1)}>
+              −
+            </button>
             <input
               className="count-input"
               type="text"
@@ -70,9 +80,14 @@ export function RosterPanel({ catalog, roster, locked, onChange, onNewBattle }: 
               onBlur={() => stopTyping(blueprint.id)}
               aria-label={`Quantidade de ${blueprint.preview.label}`}
             />
+            <button type="button" disabled={locked || (roster[blueprint.id] ?? 0) >= MAX_PER_ROBOT || total >= MAX_IN_ARENA} aria-label={`Colocar mais um ${blueprint.preview.label}`} onClick={() => step(blueprint.id, 1)}>
+              +
+            </button>
+            </span>
           </li>
         ))}
       </ul>
+      {locked && <p className="roster-note">Para mudar os participantes no meio da luta, clique em “Nova batalha”.</p>}
       {notice && (
         <p className="crowd-warning" role="status">
           {notice}

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { TUTORIAL_STEPS } from '../../workshop/tutorialSteps';
 import { CodeBlock } from '../shared/CodeBlock';
+import { InlineText } from '../shared/InlineText';
 import { SpritePreview } from '../shared/SpritePreview';
 
 const MASCOT = { sprite: { body: 'mecha', gun: 'twin' }, color: '#ff922b' } as const;
 
 /** Short names for the path under the progress circles. */
-const STEP_LABELS = ['Classe vazia', 'Aparência', 'Enxergar e atirar', 'Movimento', 'Prever e desviar'];
+const STEP_LABELS = ['Classe vazia', 'Aparência', 'Enxergar e atirar', 'Movimento', 'Prever e desviar', 'Composição', 'Herança'];
 
 export function TutorialPage({ onOpenInWorkshop }: { readonly onOpenInWorkshop: (source: string) => void }) {
   const [current, setCurrent] = useState(0);
@@ -18,7 +19,6 @@ export function TutorialPage({ onOpenInWorkshop }: { readonly onOpenInWorkshop: 
       <header className="page-head">
         <div>
           <h1 className="page-title">Crie o seu primeiro robô</h1>
-          <p className="page-sub">Sete passos, de uma classe vazia a uma hierarquia de classes sua.</p>
         </div>
         <span className="sticker">
           Passo {current + 1} de {TUTORIAL_STEPS.length}
@@ -30,17 +30,14 @@ export function TutorialPage({ onOpenInWorkshop }: { readonly onOpenInWorkshop: 
           <PathNode key={item.title} index={index} current={current} onPick={setCurrent} />
         ))}
       </nav>
-      <div className="path-labels" aria-hidden="true">
-        {TUTORIAL_STEPS.map((item, index) => (
-          <span key={item.title}>{STEP_LABELS[index] ?? item.title}</span>
-        ))}
-      </div>
 
       <div className="step">
         <section className="panel step-text">
           <h2>{step.title}</h2>
           {step.text.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
+            <p key={paragraph}>
+              <InlineText text={paragraph} />
+            </p>
           ))}
           <div className="step-nav">
             <button type="button" className="button" disabled={current === 0} onClick={() => setCurrent(current - 1)}>
@@ -76,7 +73,7 @@ export function TutorialPage({ onOpenInWorkshop }: { readonly onOpenInWorkshop: 
           <ul className="plain-list">
             <li>Na aba Arena, coloque o seu robô contra os quatro que vêm com o jogo e observe o painel de resultados.</li>
             <li>Mude uma coisa de cada vez (distância de recuo, potência do tiro), salve e, ao fim da batalha, clique no ícone de repetir no centro da arena: ela recomeça com a mesma seed, então dá para comparar.</li>
-            <li>Exporte o arquivo .ts e troque com colegas para disputar na mesma arena.</li>
+            <li>Exporte o arquivo <code className="inline-code">.ts</code> e troque com colegas para disputar na mesma arena.</li>
             <li>A aba Guia explica tudo o que o robô pode consultar e fazer.</li>
           </ul>
         </section>
@@ -91,15 +88,18 @@ interface PathNodeProps {
   readonly onPick: (index: number) => void;
 }
 
-/** A circle on the path, with the line that leads to the next one. */
+/** One column of the path: the circle, its name centred below and the line that comes from the previous circle. */
 function PathNode({ index, current, onPick }: PathNodeProps) {
   const state = index < current ? 'done' : index === current ? 'now' : '';
   return (
-    <>
+    <div className="path-step">
       {index > 0 && <span className={index <= current ? 'path-line' : 'path-line off'} />}
       <button type="button" className={`node ${state}`} aria-current={index === current ? 'step' : undefined} aria-label={state === 'done' ? `Passo ${index + 1}, concluído` : `Passo ${index + 1}`} onClick={() => onPick(index)}>
         {state === 'done' ? '✓' : index + 1}
       </button>
-    </>
+      <span className="path-label" aria-hidden="true">
+        {STEP_LABELS[index]}
+      </span>
+    </div>
   );
 }
