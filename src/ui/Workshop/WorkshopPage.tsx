@@ -182,7 +182,6 @@ export function WorkshopPage({ workshop, selectedId, onSelect, onTest }: Worksho
             </>
           )}
           </div>
-          <p className="muted small">Os robôs ficam salvos neste navegador. Para competir com colegas, exporte o arquivo e importe os deles.</p>
           {!workshop.stored && (
             <p className="storage-warning" role="alert">
               O navegador não permitiu salvar. Exporte seus robôs para não perdê-los ao fechar a página.

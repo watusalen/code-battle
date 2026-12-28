@@ -1792,18 +1792,8 @@ button.chip:hover {
   }
 
   .workshop-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
-  }
-
-  .workshop-actions .button {
-    padding-inline: 6px;
-    font-size: 0.9375rem;
-  }
-
-  .workshop-actions .button.blue,
-  .workshop-actions .quiet-danger {
-    grid-column: 1 / -1;
   }
 
   .content {
