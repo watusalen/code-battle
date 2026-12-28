@@ -1,4 +1,5 @@
 import type { Battle } from '../core/Battle';
+import { TICKS_PER_SECOND } from '../core/GameRules';
 
 export type SimulationState = 'idle' | 'running' | 'paused' | 'finished';
 
@@ -7,7 +8,7 @@ export type SimulationState = 'idle' | 'running' | 'paused' | 'finished';
  * It knows nothing about canvas or React: the UI just tells it how much time has passed.
  */
 export class Simulation {
-  public static readonly TICKS_PER_SECOND = 30;
+  public static readonly TICKS_PER_SECOND = TICKS_PER_SECOND;
   public static readonly SPEEDS: readonly number[] = [0.5, 1, 2, 4, 8];
   private static readonly TICK_MS = 1000 / Simulation.TICKS_PER_SECOND;
   /** Upper bound per frame, so a background tab does not fast-forward the whole battle on return. */

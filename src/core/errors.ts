@@ -27,10 +27,10 @@ export class RobotNotDeployedError extends GameError {
   }
 }
 
-/** Thrown when something tries to drive a robot outside the turn the Battle gave it. */
+/** Thrown when something tries to drive a robot at a moment that is not its own. */
 export class OutOfTurnError extends GameError {
   public constructor(robotLabel: string, action: string) {
-    super(`${robotLabel} só pode ${action} durante o próprio turno.`);
+    super(`${robotLabel} só pode ${action} dentro do run() ou de uma reação, como onScannedRobot().`);
   }
 }
 

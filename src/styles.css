@@ -635,7 +635,7 @@ button.chip:hover {
 
 .dock-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   text-align: center;
 }
 
@@ -1313,91 +1313,271 @@ button.chip:hover {
   text-align: center;
 }
 
-.editor {
-  position: relative;
-  height: min(60vh, 600px);
-  background: #fff8dc;
-  overflow: hidden;
+/* The guide beside the code. The list of robots gives it the room, unless there is plenty for the three. */
+.workshop.with-guide {
+  grid-template-columns: 260px minmax(0, 6fr) minmax(0, 5fr);
 }
 
-.editor-layer {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 14px 16px;
-  border: 0;
-  font: 500 0.8438rem/1.65 var(--mono);
-  tab-size: 2;
-  white-space: pre;
-  overflow: scroll;
-}
-
-.editor-backdrop {
-  pointer-events: none;
-}
-
-/* Line numbers: painted on the coloured copy, so the text the student types and selects never includes them. */
-.editor {
-  --gutter: 3.25rem;
-}
-
-.editor-backdrop {
-  padding-left: 0;
-}
-
-.editor-input {
-  padding-left: calc(var(--gutter) + 8px);
-}
-
-.editor-lines {
-  width: max-content;
-  min-width: 100%;
-  counter-reset: line;
-}
-
-.editor-lines .code-line {
-  counter-increment: line;
-}
-
-.editor-lines .code-line::before {
-  content: counter(line);
+.guide-panel {
   position: sticky;
-  left: 0;
-  display: inline-block;
-  width: var(--gutter);
-  margin-right: 8px;
-  padding-right: 10px;
-  border-right: 2px solid #d9cfa8;
-  background: #fff8dc;
-  color: #6b6650;
-  text-align: right;
-}
-
-.editor-lines .code-line.has-error,
-.editor-lines .code-line.has-error::before {
-  background: #ffd9d2;
-}
-
-.editor-lines .code-line.has-error::before {
-  color: #a11d22;
-  font-weight: 600;
-}
-
-.editor-input {
-  resize: none;
-  background: transparent;
-  caret-color: var(--ink);
-  color: transparent;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: calc(100vh - 32px);
+  padding: 0;
+  overflow: hidden;
   outline: none;
 }
 
-.editor:focus-within {
+.guide-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 14px;
+  border-bottom: var(--border);
+  background: #e8f0ff;
+}
+
+.guide-panel-section {
+  flex: 1 1 150px;
+  min-width: 0;
+  height: var(--tap);
+  padding: 0 10px;
+  border: var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 1rem var(--display);
+}
+
+/* Beside the code, the button of the editor closes it; this one is for when the guide covers that button. */
+.guide-panel-close {
+  display: none;
+}
+
+.guide-panel-content {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 16px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.show-errors {
+  justify-self: start;
+}
+
+/* Beside the code a table has no room for columns: each cell takes the whole width, under its own title. */
+.guide-panel .reference-table,
+.guide-panel .reference-table tbody,
+.guide-panel .reference-table tr,
+.guide-panel .reference-table td {
+  display: block;
+}
+
+.guide-panel .reference-table thead {
+  display: none;
+}
+
+.guide-panel .reference-table tr {
+  padding: 10px 0;
+  border-bottom: 1.5px dashed #c9c2ad;
+}
+
+.guide-panel .reference-table tr:last-child {
+  border-bottom: 0;
+}
+
+.guide-panel .reference-table td {
+  padding: 3px 0;
+  border: 0;
+}
+
+.guide-panel .reference-table td:not(:first-child)::before {
+  content: attr(data-label) ': ';
+  font-weight: 700;
+}
+
+@media (max-width: 1699px) {
+  .workshop.with-guide {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+
+  .workshop.with-guide .workshop-list {
+    display: none;
+  }
+}
+
+/* The editor itself is CodeMirror (cm-*): here is only how it looks. */
+.editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1.5px solid #d9cfa8;
+  background: #fff8dc;
+}
+
+.editor-tools button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: 600 0.875rem var(--display);
+}
+
+.editor-tools button:hover:not(:disabled) {
+  background: var(--sun);
+}
+
+.editor-tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.editor {
+  height: clamp(320px, 62vh, 760px);
+  min-width: 0;
+  background: #fff8dc;
+}
+
+.editor .cm-editor {
+  height: 100%;
+  outline: none;
+}
+
+.workshop-editor:has(.cm-focused) {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
 
-.editor-input::selection {
-  background: rgba(47, 123, 255, 0.25);
+.editor .cm-scroller {
+  font: 500 0.9063rem/1.65 var(--mono);
+}
+
+.editor .cm-content {
+  padding: 12px 0;
+  caret-color: var(--ink);
+}
+
+.editor .cm-line {
+  padding: 0 16px 0 8px;
+}
+
+.editor .cm-gutters {
+  border-right: 2px solid #d9cfa8;
+  background: #fff8dc;
+  color: #6b6650;
+}
+
+.editor .cm-activeLine,
+.editor .cm-activeLineGutter {
+  background: rgba(255, 207, 51, 0.2);
+}
+
+.editor .cm-gutter-lint {
+  width: 1.1em;
+}
+
+.editor .cm-content ::selection {
+  background: rgba(47, 123, 255, 0.28);
+}
+
+.editor .cm-matchingBracket {
+  border-radius: 3px;
+  background: #cfe0ff !important;
+  outline: 1px solid var(--blue);
+}
+
+.editor .cm-tooltip {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.editor .cm-tooltip-autocomplete > ul {
+  max-height: 15em;
+  border-radius: 8px;
+  font: 500 0.875rem var(--mono);
+}
+
+.editor .cm-tooltip-autocomplete > ul > li {
+  padding: 5px 10px;
+}
+
+.editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--blue);
+  color: #fff;
+}
+
+.editor .cm-tooltip.cm-completionInfo {
+  max-width: 320px;
+  padding: 0;
+  overflow: auto;
+}
+
+.editor-help {
+  display: grid;
+  gap: 6px;
+  max-width: 340px;
+  padding: 10px 12px;
+  font: 400 0.875rem/1.45 var(--body);
+  white-space: normal;
+}
+
+.editor-help > code {
+  font-weight: 600;
+}
+
+.editor .cm-diagnostic {
+  max-width: 340px;
+  padding: 8px 12px;
+  border-left: 5px solid var(--coral);
+  font: 600 0.875rem/1.45 var(--body);
+  white-space: normal;
+}
+
+.editor .cm-panels {
+  border-color: #d9cfa8;
+  background: #e8f0ff;
+  color: var(--ink);
+}
+
+.rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 20px;
+}
+
+.rename-form label {
+  font: 600 1rem var(--display);
+}
+
+.rename-form input {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 320px;
+  height: var(--tap);
+  padding: 0 14px;
+  border: var(--border);
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 1rem;
+}
+
+.rename-form p {
+  flex-basis: 100%;
+}
+
+.rename-note {
+  margin-bottom: 20px;
 }
 
 .storage-warning {
@@ -1932,6 +2112,39 @@ button.chip:hover {
   }
 }
 
+@media (min-width: 901px) and (max-width: 1100px) {
+  .workshop.with-guide {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+/* No room for both: the guide covers the screen, and closing it shows the code where it was. */
+@media (max-width: 900px) {
+  .workshop.with-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workshop.with-guide .workshop-list {
+    display: grid;
+  }
+
+  .guide-panel-close {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .guide-panel {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
 @media (max-width: 760px) {
   .shell {
     flex-direction: column;
@@ -1976,7 +2189,8 @@ button.chip:hover {
     padding: 14px;
   }
 
-  .workshop-editor {
+  .workshop-editor,
+  .guide-panel {
     padding: 0;
   }
 
@@ -2044,7 +2258,11 @@ button.chip:hover {
     width: var(--tap);
   }
 
-  .editor-layer {
+  .editor .cm-scroller {
     font-size: 1rem;
+  }
+
+  .editor-tools button {
+    min-height: var(--tap);
   }
 }

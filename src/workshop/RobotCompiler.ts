@@ -1,7 +1,7 @@
 import { Arena } from '../core/Arena';
 import { Battle } from '../core/Battle';
 import type { RobotBlueprint } from '../robots/RobotCatalog';
-import { TrainingDummy } from '../robots/TrainingDummy';
+import { SparringDummy } from '../robots/SparringDummy';
 import { describeError } from '../utils/describeError';
 import type { BrainTransport } from './protocol';
 import { RemoteRobot } from './RemoteRobot';
@@ -10,14 +10,23 @@ import { explainSyntaxError } from './diagnostics';
 
 export type CompileResult = { readonly ok: true; readonly blueprint: RobotBlueprint } | { readonly ok: false; readonly errors: readonly string[] };
 
-const TRIAL_TURNS = 150;
+const TRIAL_TICKS = 150;
 /** Ways of loading more code at run time. A text check is only a first barrier: the worker isolation is what protects the game. */
 const CODE_LOADERS = /\b(?:eval|Function)\b|\bimport\s*\(/;
 const TRIAL_SEEDS = [1, 2];
 
+export interface SyntaxProblem {
+  /** Where it is in the text, from the first character. */
+  readonly from: number;
+  readonly to: number;
+  /** From 1; null when the compiler does not say. */
+  readonly line: number | null;
+  readonly message: string;
+}
+
 interface Transpiled {
   readonly code: string;
-  readonly errors: string[];
+  readonly problems: readonly SyntaxProblem[];
 }
 
 /** Turns TypeScript into JavaScript with the compiler itself, loaded only when the editor needs it. No robot code runs here. */
@@ -27,19 +36,24 @@ async function transpile(source: string): Promise<Transpiled> {
     reportDiagnostics: true,
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, removeComments: true },
   });
-  const errors = (output.diagnostics ?? []).map((diagnostic) => {
+  const problems = (output.diagnostics ?? []).map((diagnostic): SyntaxProblem => {
     const message = explainSyntaxError(diagnostic.code, ts.flattenDiagnosticMessageText(diagnostic.messageText, ' '));
-    if (!diagnostic.file || diagnostic.start === undefined) return message;
+    if (!diagnostic.file || diagnostic.start === undefined) return { from: 0, to: 0, line: null, message };
     const { line } = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start);
-    return `Linha ${line + 1}: ${message}`;
+    return { from: diagnostic.start, to: diagnostic.start + (diagnostic.length ?? 0), line: line + 1, message };
   });
-  return { code: output.outputText, errors };
+  return { code: output.outputText, problems };
 }
 
-/** Puts the robot in short real battles against a motionless dummy to catch code that crashes or hangs as soon as it plays. */
+/** The writing mistakes of a source, for the editor to underline while the student types. No robot code runs. */
+export async function findSyntaxProblems(source: string): Promise<readonly SyntaxProblem[]> {
+  return (await transpile(source)).problems;
+}
+
+/** Puts the robot in short real battles against a dummy that shoots back weakly, to catch code that crashes or hangs as soon as it plays. */
 async function findTrialErrors(create: () => RemoteRobot): Promise<string[]> {
   for (const seed of TRIAL_SEEDS) {
-    const battle = new Battle(new Arena(), [create(), new TrainingDummy()], { seed, maxTicks: TRIAL_TURNS });
+    const battle = new Battle(new Arena(), [create(), new SparringDummy()], { seed, maxTicks: TRIAL_TICKS });
     try {
       while (!battle.isFinished()) await battle.tickAsync();
     } finally {
@@ -62,8 +76,8 @@ export async function compileRobot(id: string, source: string, launch: () => Bra
     if (CODE_LOADERS.test(source)) {
       return { ok: false, errors: ['Não é permitido usar eval, Function nem import(): o robô só pode usar o que o jogo oferece (Robot e Weapon).'] };
     }
-    const { code, errors } = await transpile(source);
-    if (errors.length > 0) return { ok: false, errors };
+    const { code, problems } = await transpile(source);
+    if (problems.length > 0) return { ok: false, errors: problems.map(({ line, message }) => (line === null ? message : `Linha ${line}: ${message}`)) };
 
     const probe = new RobotBrain(launch, code);
     const identity = await probe.identify().finally(() => probe.dispose());

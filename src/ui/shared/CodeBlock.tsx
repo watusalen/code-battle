@@ -3,15 +3,13 @@ import { tokenizeLines, type Token } from './highlight';
 
 interface HighlightedLinesProps {
   readonly lines: readonly (readonly Token[])[];
-  /** Line numbers (from 1) to mark as wrong. */
-  readonly errorLines?: readonly number[];
 }
 
-export function HighlightedLines({ lines, errorLines = [] }: HighlightedLinesProps) {
+export function HighlightedLines({ lines }: HighlightedLinesProps) {
   return (
     <>
       {lines.map((tokens, index) => (
-        <div key={index} className={errorLines.includes(index + 1) ? 'code-line has-error' : 'code-line'}>
+        <div key={index} className="code-line">
           {tokens.map((token, tokenIndex) => (
             <span key={tokenIndex} className={`tok-${token.kind}`}>
               {token.text}

@@ -44,7 +44,7 @@ const SMOKING_HEALTH = 40;
 const SMOKE_PUFFS_PER_SECOND = 14;
 const TRACK_SPACING = 7;
 const TRACK_LIFE_MS = 1500;
-const BULLET_TRAIL_TICKS = 5;
+const BULLET_TRAIL_SECONDS = 1 / 6;
 
 /** A tread mark left on the floor where a robot really drove. */
 interface TrackMark {
@@ -224,12 +224,19 @@ export class BattlefieldRenderer {
     const context = this.context;
     const { x, y } = robot.getPosition();
     context.save();
+    const { radarRange, radarArc } = robot.getLoadout();
+    const aim = robot.getAimAngle();
+    context.fillStyle = robot.getAppearance().color;
     context.strokeStyle = robot.getAppearance().color;
-    context.globalAlpha = 0.35;
-    context.setLineDash([6, 8]);
     context.lineWidth = 1.5;
     context.beginPath();
-    context.arc(x, y, robot.getLoadout().radarRange, 0, Math.PI * 2);
+    context.moveTo(x, y);
+    context.arc(x, y, radarRange, toRadians(aim - radarArc / 2), toRadians(aim + radarArc / 2));
+    context.closePath();
+    context.globalAlpha = 0.14;
+    context.fill();
+    context.globalAlpha = 0.5;
+    context.setLineDash([6, 8]);
     context.stroke();
     context.restore();
   }
@@ -237,7 +244,7 @@ export class BattlefieldRenderer {
   private drawBullet(bullet: Bullet, color: string): void {
     const context = this.context;
     const head = bullet.getPosition();
-    const tail = head.translate(bullet.getHeading(), -bullet.getSpeed() * BULLET_TRAIL_TICKS);
+    const tail = head.translate(bullet.getHeading(), -bullet.getSpeed() * BULLET_TRAIL_SECONDS);
     const fade = context.createLinearGradient(tail.x, tail.y, head.x, head.y);
     fade.addColorStop(0, withAlpha(color, 0));
     fade.addColorStop(1, color);

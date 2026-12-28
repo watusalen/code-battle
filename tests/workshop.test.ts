@@ -8,6 +8,8 @@ import { BUILT_IN_ROBOTS } from '../src/robots/RobotCatalog';
 import { TrainingDummy } from '../src/robots/TrainingDummy';
 import type { BrainIdentity, BrainTransport, HostReply, TurnInput } from '../src/workshop/protocol';
 import { RemoteRobot } from '../src/workshop/RemoteRobot';
+import { Position } from '../src/core/Position';
+import { normalizeAngle } from '../src/utils/math';
 import { describeError } from '../src/utils/describeError';
 import { LOAD_TIMEOUT_MS, MAX_SLOW_TURNS, RobotBrain, SLOW_TURN_MS, TURN_TIMEOUT_MS } from '../src/workshop/RobotBrain';
 import { compileRobot, type CompileResult } from '../src/workshop/RobotCompiler';
@@ -44,7 +46,7 @@ const IDENTITY: BrainIdentity = {
   appearance: { sprite: { body: 'tank', gun: 'twin' }, color: '#123456' },
 };
 
-/** A brain that answers every turn with whatever the test wants, legal or not. */
+/** A brain that answers every tick with whatever the test wants, legal or not. */
 function scriptedBrain(respond: (input: TurnInput) => unknown, identity: unknown = IDENTITY): () => BrainTransport {
   return () => {
     let deliver: (reply: HostReply) => void = () => undefined;
@@ -97,18 +99,19 @@ describe('robot compiler', () => {
   });
 
   it('reports syntax errors with the line number', async () => {
-    const errors = await errorsOf(robotWith('protected executeTurn(): void { this.fire(2 }'));
+    const errors = await errorsOf(robotWith('run(): void { this.fire(2 }'));
     expect(errors[0]).toMatch(/^Linha 3: /);
   });
 
-  it('requires a class that extends Robot and implements executeTurn', async () => {
+  it('requires a class that extends Robot and implements run()', async () => {
     expect((await errorsOf('const x = 1;'))[0]).toContain('estende Robot');
-    expect((await errorsOf(robotWith('')))[0]).toContain('executeTurn');
+    expect((await errorsOf(robotWith('')))[0]).toContain('run()');
+    expect((await errorsOf(robotWith('protected executeTurn(): void {}')))[0]).toContain('versão antiga');
   });
 
   it('rejects a robot whose code crashes during the trial', async () => {
-    const errors = await errorsOf(robotWith('protected executeTurn(): void { this.fire(99); }'));
-    expect(errors[0]).toContain('InvalidFirePowerError');
+    const errors = await errorsOf(robotWith('run(): void { this.fire(99); }'));
+    expect(errors[0]).toBe('O robô falhou no teste contra o boneco: Potência de tiro inválida (99): deve estar entre 0.5 e 3.');
   });
 
   it('picks the last Robot subclass, so helper base classes and commented-out code are fine', async () => {
@@ -118,7 +121,7 @@ abstract class Base extends Robot {
 }
 class Final extends Base {
   getName() { return 'Final'; }
-  protected executeTurn(): void {}
+  run(): void {}
 }`;
     expect(blueprintOf(await compile(source))).toMatchObject({ className: 'Final', preview: { label: 'Final' } });
   });
@@ -131,9 +134,10 @@ import { Weapon } from '../components/Weapon';
 
 export default class Importado extends Robot {
   getName() { return 'Importado'; }
-  protected executeTurn(): void {
-    const enemy = this.getNearestEnemy();
-    if (enemy && this.aimAt(enemy.position)) this.fire(Weapon.MAX_POWER);
+  run(): void { this.turnGunRight(360); }
+  onScannedRobot(enemy: RadarContact): void {
+    this.aimAt(enemy.position);
+    this.fire(Weapon.MAX_POWER);
   }
 }`;
     expect(await errorsOf(source)).toEqual([]);
@@ -141,7 +145,7 @@ export default class Importado extends Robot {
 
   it('lets a robot have its own methods, even with the name of a ready-made manoeuvre', async () => {
     const source = robotWith(`protected drive(direction: number, distance: number): void { super.drive(direction, distance / 2); }
-  protected executeTurn(): void { this.drive(0, 4); }`);
+  run(): void { this.drive(0, 4); }`);
     expect(await errorsOf(source)).toEqual([]);
   });
 
@@ -149,7 +153,7 @@ export default class Importado extends Robot {
     const source = robotWith(`receiveDamage() {}
   isAlive() { return true; }
   getHealth() { return 9999; }
-  protected executeTurn(): void {}`);
+  run(): void {}`);
     const immortal = blueprintOf(await compile(source)).create();
     const battle = new Battle(new Arena(), [immortal, BUILT_IN_ROBOTS[0].create()], { seed: 3 });
     await runToEnd(battle);
@@ -197,26 +201,35 @@ describe('RemoteRobot: the game does not trust what comes back from the worker',
   });
 
   it('tells the worker only what the radar can see', async () => {
-    const radarRange = STANDARD_EQUIPMENT.radarRange;
-    const build = (seed: number, spy: RemoteRobot) => new Battle(new Arena(), [spy, ...BUILT_IN_ROBOTS.map((blueprint) => blueprint.create())], { seed, maxTicks: 60 });
-    const outOfSight = (battle: Battle) => battle.getRobots().slice(1).filter((other) => battle.getRobots()[0].getPosition().distanceTo(other.getPosition()) > radarRange).length;
+    const { radarRange, radarArc } = STANDARD_EQUIPMENT;
+    let seen = 0;
+    let unseen = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const inputs: TurnInput[] = [];
+      const spy = remoteRobot((input) => {
+        inputs.push(input);
+        return [];
+      });
+      const battle = new Battle(new Arena(), [spy, ...BUILT_IN_ROBOTS.map((blueprint) => blueprint.create())], { seed, maxTicks: 60 });
+      const inSight = battle.getRobots().slice(1).filter((other) => {
+        const bearing = spy.getPosition().angleTo(other.getPosition());
+        return spy.getPosition().distanceTo(other.getPosition()) <= radarRange && Math.abs(normalizeAngle(bearing - spy.getAimAngle())) <= radarArc / 2;
+      });
+      await battle.tickAsync();
+      battle.dispose();
 
-    // Starting spots are random, so look for a seed where somebody starts beyond the spy's radar.
-    const seed = Array.from({ length: 60 }, (_, index) => index + 1).find((candidate) => outOfSight(build(candidate, remoteRobot(() => []))) > 0);
-    expect(seed).toBeDefined();
-
-    const inputs: TurnInput[] = [];
-    const spy = remoteRobot((input) => {
-      inputs.push(input);
-      return [];
-    });
-    const battle = build(seed as number, spy);
-    const hidden = outOfSight(battle);
-    await battle.tickAsync();
-
-    expect(inputs[0].enemies).toHaveLength(BUILT_IN_ROBOTS.length - hidden);
-    for (const enemy of inputs[0].enemies) expect(Math.hypot(enemy.x - inputs[0].self.x, enemy.y - inputs[0].self.y)).toBeLessThanOrEqual(radarRange);
-    expect(Object.keys(inputs[0]).sort()).toEqual(['arenaSize', 'bullets', 'enemies', 'self']);
+      expect(Object.keys(inputs[0]).sort()).toEqual(['arenaSize', 'events', 'self']);
+      const [event, ...others] = inputs[0].events;
+      expect(others).toEqual([]);
+      if (inSight.length === 0) {
+        expect(event).toBeUndefined();
+        unseen++;
+      } else {
+        expect(event?.type === 'scannedRobot' && inSight.some((robot) => robot.getId() === event.enemy.id)).toBe(true);
+        seen++;
+      }
+    }
+    expect(Math.min(seen, unseen)).toBeGreaterThan(0);
   });
 
   it('does not trust the identity a worker reports', () => {
@@ -252,9 +265,8 @@ describe('RobotBrain: a robot that does not answer is terminated', () => {
   }
 
   const INPUT: TurnInput = {
-    self: { health: 100, energy: 100, x: 0, y: 0, heading: 0, aimAngle: 0, weaponCooldown: 0, collided: false },
-    enemies: [],
-    bullets: [],
+    self: { health: 100, energy: 100, x: 0, y: 0, heading: 0, aimAngle: 0, weaponCooldown: 0 },
+    events: [],
     arenaSize: 720,
   };
 
@@ -313,9 +325,8 @@ describe('RobotBrain: a robot that does not answer is terminated', () => {
 
 describe('limits that keep one robot from hurting the others', () => {
   const INPUT_AT = (x: number, y: number, enemy?: { x: number; y: number }): TurnInput => ({
-    self: { health: 100, energy: 100, x, y, heading: 0, aimAngle: 0, weaponCooldown: 0, collided: false },
-    enemies: enemy ? [{ id: 7, label: 'Alvo', x: enemy.x, y: enemy.y, heading: 0, speed: 0, strength: 100 }] : [],
-    bullets: [],
+    self: { health: 100, energy: 100, x, y, heading: 0, aimAngle: 0, weaponCooldown: 0 },
+    events: enemy ? [{ type: 'scannedRobot', enemy: { id: 7, label: 'Alvo', position: new Position(enemy.x, enemy.y), heading: 0, speed: 0, strength: 100, distance: 100, bearing: 90 } }] : [],
     arenaSize: 720,
   });
 
@@ -333,31 +344,30 @@ describe('limits that keep one robot from hurting the others', () => {
     return replies.slice(1);
   }
 
-  it('measures distances and bearings from where the robot really is, after a push from a wall or a collision', async () => {
-    const code = robotWith(`protected executeTurn(): void {
-    const enemy = this.getNearestEnemy();
-    if (enemy) this.setStatus('d=' + Math.round(enemy.distance) + ' b=' + Math.round(enemy.bearing));
+  it('acts from where the robot really is, after a push from a wall or a collision', async () => {
+    const code = robotWith(`run(): void {}
+  onScannedRobot(enemy: RadarContact): void {
+    this.setStatus('d=' + Math.round(this.getPosition().distanceTo(enemy.position)));
+    this.turnGunTo(this.getPosition().angleTo(enemy.position));
   }`);
-    // Turn 2: the game moved the robot from (0, 0) to (100, 0) (a push); the enemy stands 100 below it.
+    // Second tick: the game moved the robot from (0, 0) to (100, 0) (a push); the enemy stands 100 below it.
     const replies = await playHost(code, [INPUT_AT(0, 0, { x: 0, y: 100 }), INPUT_AT(100, 0, { x: 100, y: 100 })]);
 
     const statuses = replies.map((reply) => (reply.type === 'commands' ? reply.commands.find((command) => command.type === 'status') : undefined));
-    expect(statuses).toEqual([
-      { type: 'status', text: 'd=100 b=90' },
-      { type: 'status', text: 'd=100 b=90' },
-    ]);
+    expect(statuses[0]).toEqual({ type: 'status', text: 'd=100' });
+    expect(replies[1]).toMatchObject({ type: 'commands', commands: expect.arrayContaining([{ type: 'gun', value: STANDARD_EQUIPMENT.weapon.turnRate }]) });
   });
 
   it('refuses a robot that asks for more actions than the limit, instead of dropping them silently', async () => {
-    const code = robotWith(`protected executeTurn(): void {
-    for (let i = 0; i < 150; i++) this.setStatus('x' + i);
+    const code = robotWith(`run(): void {
+    while (true) this.ahead(100);
   }`);
     const [reply] = await playHost(code, [INPUT_AT(0, 0)]);
 
     expect(reply).toMatchObject({ type: 'failed' });
     expect((reply as { message: string }).message).toContain('ações demais');
 
-    const flood = remoteRobot(() => Array.from({ length: 101 }, () => ({ type: 'status', text: 'x' })));
+    const flood = remoteRobot(() => Array.from({ length: 201 }, () => ({ type: 'status', text: 'x' })));
     const battle = new Battle(new Arena(), [flood, new TrainingDummy()], { seed: 1, maxTicks: 5 });
     await battle.tickAsync();
     expect(flood.isAlive()).toBe(false);
@@ -369,7 +379,7 @@ describe('limits that keep one robot from hurting the others', () => {
   });
 
   it('refuses code that tries to load more code with import()', async () => {
-    const errors = await errorsOf(robotWith(`protected executeTurn(): void { import('https://example.com/x.js'); }`));
+    const errors = await errorsOf(robotWith(`run(): void { import('https://example.com/x.js'); }`));
     expect(errors[0]).toContain('import()');
   });
 });
@@ -393,9 +403,8 @@ describe('RobotBrain: slow robots are shut down', () => {
     };
   }
   const INPUT: TurnInput = {
-    self: { health: 100, energy: 100, x: 0, y: 0, heading: 0, aimAngle: 0, weaponCooldown: 0, collided: false },
-    enemies: [],
-    bullets: [],
+    self: { health: 100, energy: 100, x: 0, y: 0, heading: 0, aimAngle: 0, weaponCooldown: 0 },
+    events: [],
     arenaSize: 720,
   };
 
@@ -411,13 +420,13 @@ describe('RobotBrain: slow robots are shut down', () => {
     const tooMany = brain.decide(INPUT).catch((error: Error) => error.message);
     await vi.advanceTimersByTimeAsync(SLOW_TURN_MS + 31);
 
-    expect(await tooMany).toContain(`${MAX_SLOW_TURNS} turnos`);
+    expect(await tooMany).toContain(`${MAX_SLOW_TURNS} vezes`);
   });
 
   it('never punishes a robot that answers quickly', async () => {
     const brain = new RobotBrain(scriptedBrain(() => []), '');
     for (let turn = 0; turn < MAX_SLOW_TURNS * 3; turn++) {
-      await expect(brain.decide({ self: { health: 100, energy: 100, x: 0, y: 0, heading: 0, aimAngle: 0, weaponCooldown: 0, collided: false }, enemies: [], bullets: [], arenaSize: 720 })).resolves.toEqual([]);
+      await expect(brain.decide({ self: { health: 100, energy: 100, x: 0, y: 0, heading: 0, aimAngle: 0, weaponCooldown: 0 }, events: [], arenaSize: 720 })).resolves.toEqual([]);
     }
   });
 });

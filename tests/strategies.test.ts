@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import type { Robot } from '../src/core/Robot';
+import { Arena } from '../src/core/Arena';
+import { Battle } from '../src/core/Battle';
+import { Robot } from '../src/core/Robot';
 import { AggressiveRobot } from '../src/robots/AggressiveRobot';
 import { BalancedRobot } from '../src/robots/BalancedRobot';
 import { DefensiveRobot } from '../src/robots/DefensiveRobot';
 import { BUILT_IN_ROBOTS } from '../src/robots/RobotCatalog';
 import { SniperRobot } from '../src/robots/SniperRobot';
-import { AUTHORITY, faceOff, runTurns } from './helpers';
+import { TrainingDummy } from '../src/robots/TrainingDummy';
+import { AUTHORITY, faceOff, runTicks } from './helpers';
 
-const TURNS = 30;
+const TICKS = 45;
 
 function distanceChange(robot: Robot, startDistance: number): number {
   const { dummy } = faceOff(robot, startDistance);
-  runTurns(robot, dummy, TURNS);
+  runTicks(robot, [dummy], TICKS);
   return robot.getPosition().distanceTo(dummy.getPosition()) - startDistance;
 }
 
-describe('polymorphism: the same executeTurn() call, different behaviour', () => {
+describe('polymorphism: the same calls, different behaviour', () => {
   it('AggressiveRobot closes in on a distant enemy', () => {
     expect(distanceChange(new AggressiveRobot(), 350)).toBeLessThan(-100);
   });
@@ -40,25 +43,30 @@ describe('polymorphism: the same executeTurn() call, different behaviour', () =>
   it('produces a different outcome for every subclass in the same situation', () => {
     const outcomes = BUILT_IN_ROBOTS.map(({ create }) => {
       const { robot, dummy } = faceOff(create(), 250);
-      const shots = runTurns(robot, dummy, TURNS);
+      const shots = runTicks(robot, [dummy], TICKS);
       return `${robot.getPosition().x.toFixed(1)},${robot.getPosition().y.toFixed(1)}|${shots}|${robot.getStatus()}`;
     });
     expect(new Set(outcomes).size).toBe(BUILT_IN_ROBOTS.length);
   });
 
   it('DefensiveRobot conserves energy while AggressiveRobot burns through it', () => {
-    const aggressive = faceOff(new AggressiveRobot(), 250);
-    const defensive = faceOff(new DefensiveRobot(), 250);
-    runTurns(aggressive.robot, aggressive.dummy, 300);
-    runTurns(defensive.robot, defensive.dummy, 300);
-
-    expect(aggressive.robot.getEnergy()).toBeLessThan(40);
-    expect(defensive.robot.getEnergy()).toBeGreaterThan(aggressive.robot.getEnergy() + 30);
+    // Real battles, so that robots cannot drive through each other.
+    const energyRate = (create: () => Robot): number => {
+      let spent = 0;
+      for (let seed = 1; seed <= 10; seed++) {
+        const robot = create();
+        const battle = new Battle(new Arena(), [robot, new TrainingDummy()], { seed });
+        while (!battle.isFinished()) battle.tick();
+        spent += (Robot.MAX_ENERGY - robot.getEnergy()) / battle.getTick();
+      }
+      return spent;
+    };
+    expect(energyRate(() => new AggressiveRobot())).toBeGreaterThan(energyRate(() => new DefensiveRobot()) * 1.5);
   });
 
   it.each(BUILT_IN_ROBOTS)('$className searches when the radar is empty', ({ create }) => {
     const { robot } = faceOff(create(), 100);
-    robot.takeTurn(AUTHORITY, [], []);
+    robot.takeTurn(AUTHORITY, []);
     expect(robot.getStatus()).toBe('Procurando inimigos');
   });
 });

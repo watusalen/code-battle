@@ -39,7 +39,7 @@ describe('code inside sentences', () => {
   });
 
   it('marks calls in the messages of the game, and leaves the rest alone', () => {
-    expect(markCode('Implemente o método executeTurn(): é nele')).toBe('Implemente o método `executeTurn()`: é nele');
+    expect(markCode('Implemente o método run(): é nele')).toBe('Implemente o método `run()`: é nele');
     expect(markCode('Erro de sintaxe: falta uma expressão aqui.')).toBe('Erro de sintaxe: falta uma expressão aqui.');
   });
 

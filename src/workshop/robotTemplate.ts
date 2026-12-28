@@ -13,20 +13,25 @@ export const ROBOT_TEMPLATE = `class MeuRobo extends Robot {
   }
 
   getStrategy(): string {
-    return 'Mira no inimigo mais próximo e atira.';
+    return 'Anda procurando, mira em quem vê e atira.';
   }
 
-  protected executeTurn(): void {
-    const enemy = this.getNearestEnemy();
-    if (!enemy) {
-      this.searchForEnemies();
-      return;
-    }
+  run(): void {
+    this.setStatus('Procurando');
+    this.turnGunRight(360);
+    this.ahead(80);
+    this.turnRight(45);
+  }
 
+  onScannedRobot(enemy: RadarContact): void {
     this.setStatus('Atacando ' + enemy.label);
-    if (this.aimAt(enemy.position)) {
-      this.fire(2);
-    }
+    this.aimAt(enemy.position);
+    this.fire(2);
+  }
+
+  onHitWall(wall: WallContact): void {
+    this.turnTo(wall.bearing + 180);
+    this.ahead(80);
   }
 }
 `;

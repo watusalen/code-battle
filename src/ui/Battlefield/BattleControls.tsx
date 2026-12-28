@@ -16,7 +16,7 @@ function Stat({ label, value, title }: { readonly label: string; readonly value:
   );
 }
 
-/** Under the arena: four numbers spread evenly, and the speed as one segmented control. */
+/** Under the arena: three numbers spread evenly, and the speed as one segmented control. */
 export function BattleControls({ snapshot, seed, onSpeed }: BattleControlsProps) {
   const { speed, tick, robots } = snapshot;
   const alive = robots.filter((robot) => robot.alive).length;
@@ -25,7 +25,6 @@ export function BattleControls({ snapshot, seed, onSpeed }: BattleControlsProps)
     <div className="panel dock">
       <div className="dock-stats">
         <Stat label="Tempo" value={formatSeconds(tick)} />
-        <Stat label="Turno" value={tick} />
         <Stat label="Vivos" value={`${alive}/${robots.length}`} />
         <Stat label="Seed" value={seed} title="Mesma seed e mesmos robôs: mesmas posições iniciais" />
       </div>

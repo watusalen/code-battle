@@ -4,10 +4,12 @@ import { GameError, InvalidFirePowerError, InvalidRobotConfigurationError, OutOf
 import { Position } from '../src/core/Position';
 import { Robot } from '../src/core/Robot';
 import { AggressiveRobot } from '../src/robots/AggressiveRobot';
+import type { RadarContact } from '../src/components/Radar';
 import { STANDARD_EQUIPMENT } from '../src/core/GameRules';
 import { sanitizeAppearance } from '../src/core/RobotSprite';
 import { BUILT_IN_ROBOTS } from '../src/robots/RobotCatalog';
 import { SniperRobot } from '../src/robots/SniperRobot';
+import { TrainingDummy } from '../src/robots/TrainingDummy';
 import { AUTHORITY, deployAt, playTurn, ScriptedRobot } from './helpers';
 
 const deployed = <T extends Robot>(robot: T): T => deployAt(robot, 0, 0);
@@ -69,28 +71,28 @@ describe('encapsulation', () => {
     expect(robot.getHealth()).toBe(Robot.MAX_HEALTH);
   });
 
-  it('limits movement to the max speed no matter how often move() is called', () => {
+  it('limits movement to the max speed no matter how much is asked for', () => {
     const { robot } = playTurn((self) => {
-      self.move(1000);
-      self.move(1000);
+      self.ahead(1000);
+      self.ahead(1000);
     });
     expect(robot.getPosition().x).toBeCloseTo(robot.getLoadout().movement.maxSpeed);
   });
 
-  it('does not let a strategy give itself extra turns or teleport', () => {
+  it('does not let a strategy give itself extra time or teleport', () => {
     const cheats: Array<(self: ScriptedRobot) => void> = [
-      (self) => self.takeTurn(AUTHORITY, [], []),
+      (self) => self.takeTurn(AUTHORITY, []),
       (self) => self.resolveCollision(AUTHORITY, new Position(-500, -500)),
       (self) => self.deploy(AUTHORITY, new Arena(), new Position(10, 10), 0),
     ];
     for (const cheat of cheats) expect(() => playTurn(cheat)).toThrow(GameError);
   });
 
-  it('obeys only the authority that deployed it, even outside a turn', () => {
+  it('obeys only the authority that deployed it, at any moment', () => {
     const robot = deployed(new AggressiveRobot());
     const impostor = {};
 
-    expect(() => robot.takeTurn(impostor, [], [])).toThrow(GameError);
+    expect(() => robot.takeTurn(impostor, [])).toThrow(GameError);
     expect(() => robot.resolveCollision(impostor, new Position(10, 10))).toThrow(GameError);
     expect(() => robot.deploy(impostor, new Arena(), new Position(10, 10), 0)).toThrow(GameError);
     expect(robot.getPosition()).toEqual(new Position(0, 0));
@@ -107,17 +109,15 @@ describe('encapsulation', () => {
         attempts.push(error);
       }
     };
-    const hacker = deployAt(
-      new ScriptedRobot((self) => {
-        const contact = (self as unknown as { getNearestEnemy(): { position: { x: number }; distance: number } }).getNearestEnemy();
-        attempt(() => (contact.position.x = 20));
-        attempt(() => (contact.distance = 0));
-        attempt(() => ((self.getPosition() as { x: number }).x = 0));
-      }),
-      0,
-      0,
-    );
-    hacker.takeTurn(AUTHORITY, [victim], []);
+    class Hacker extends TrainingDummy {
+      public override onScannedRobot(enemy: RadarContact): void {
+        attempt(() => ((enemy.position as { x: number }).x = 20));
+        attempt(() => ((enemy as { distance: number }).distance = 0));
+        attempt(() => ((this.getPosition() as { x: number }).x = 0));
+      }
+    }
+    const hacker = deployAt(new Hacker(), 0, 0);
+    hacker.takeTurn(AUTHORITY, [victim]);
 
     expect(attempts).toHaveLength(3);
     for (const outcome of attempts) expect(outcome).toBeInstanceOf(TypeError);
@@ -162,19 +162,14 @@ describe('encapsulation', () => {
 });
 
 describe('shooting', () => {
-  it('spends energy, creates a bullet and then needs to cool down', () => {
-    const observed = { first: false, canFireAgain: true, second: true, energySpent: 0 };
+  it('spends energy, creates a bullet and then ignores shots while it cools down', () => {
     const { robot, bullets } = playTurn((self) => {
-      const before = self.getEnergy();
-      observed.first = self.fire(2);
-      observed.energySpent = before - self.getEnergy();
-      observed.canFireAgain = self.canFire(2);
-      observed.second = self.fire(2);
+      self.fire(2);
+      self.fire(2);
     });
 
-    expect(observed).toMatchObject({ first: true, canFireAgain: false, second: false });
-    expect(observed.energySpent).toBeCloseTo(2 * robot.getLoadout().weapon.energyPerPower);
     expect(bullets).toBe(1);
+    expect(robot.getEnergy()).toBeCloseTo(Robot.MAX_ENERGY - 2 * robot.getLoadout().weapon.energyPerPower);
   });
 
   it('answers canFire() with false, not an exception, for an invalid power', () => {
@@ -195,23 +190,23 @@ describe('error handling', () => {
   it('throws RobotDestroyedError when a destroyed robot tries to act', () => {
     const robot = deployed(new SniperRobot());
     robot.receiveDamage(100);
-    expect(() => robot.move(5)).toThrow(RobotDestroyedError);
-    expect(() => robot.turn(5)).toThrow(RobotDestroyedError);
+    expect(() => robot.ahead(5)).toThrow(RobotDestroyedError);
+    expect(() => robot.turnRight(5)).toThrow(RobotDestroyedError);
     expect(() => robot.fire(1)).toThrow(RobotDestroyedError);
-    expect(() => robot.takeTurn(AUTHORITY, [], [])).toThrow(RobotDestroyedError);
+    expect(() => robot.takeTurn(AUTHORITY, [])).toThrow(RobotDestroyedError);
   });
 
-  it('throws OutOfTurnError when anything but the Battle turn drives the robot', () => {
+  it('throws OutOfTurnError when anything but the Battle drives the robot', () => {
     const robot = deployed(new AggressiveRobot());
-    expect(() => robot.move(5)).toThrow(OutOfTurnError);
-    expect(() => robot.turn(5)).toThrow(OutOfTurnError);
+    expect(() => robot.ahead(5)).toThrow(OutOfTurnError);
+    expect(() => robot.turnRight(5)).toThrow(OutOfTurnError);
     expect(() => robot.fire(1)).toThrow(OutOfTurnError);
     expect(robot.canFire(1)).toBe(false);
   });
 
   it('throws RobotNotDeployedError when acting outside an arena', () => {
-    expect(() => new AggressiveRobot().move(5)).toThrow(RobotNotDeployedError);
-    expect(() => new AggressiveRobot().takeTurn(AUTHORITY, [], [])).toThrow(RobotNotDeployedError);
+    expect(() => new AggressiveRobot().ahead(5)).toThrow(RobotNotDeployedError);
+    expect(() => new AggressiveRobot().takeTurn(AUTHORITY, [])).toThrow(RobotNotDeployedError);
   });
 
   it('throws InvalidRobotConfigurationError for an empty callsign', () => {
@@ -222,12 +217,12 @@ describe('error handling', () => {
     let shouldFail = true;
     const robot = new ScriptedRobot((self) => {
       if (shouldFail) self.fire(99);
-      self.move(1);
+      self.ahead(1);
     });
     deployAt(robot, 0, 0);
 
-    expect(() => robot.takeTurn(AUTHORITY, [], [])).toThrow(GameError);
+    expect(() => robot.takeTurn(AUTHORITY, [])).toThrow(GameError);
     shouldFail = false;
-    expect(() => robot.takeTurn(AUTHORITY, [], [])).not.toThrow();
+    expect(() => robot.takeTurn(AUTHORITY, [])).not.toThrow();
   });
 });

@@ -1,36 +1,19 @@
-import type { RobotState } from '../core/Robot';
+import type { RobotCommand, RobotState } from '../core/Robot';
+import type { RobotEvent } from '../core/RobotEvents';
 import type { RobotAppearance } from '../core/RobotSprite';
 
-/** A robot that asks for more actions than this in one turn is shut down: the rest would be silently lost. */
-export const MAX_COMMANDS_PER_TURN = 100;
+export type { RobotCommand };
 
-/** Something the radar saw, flattened to plain numbers so it can cross to the worker. */
-export interface ContactData {
-  readonly id: number;
-  readonly label: string;
-  readonly x: number;
-  readonly y: number;
-  readonly heading: number;
-  readonly speed: number;
-  readonly strength: number;
-}
+/** No robot needs this many small actions in one tick: whoever sends more is shut down. */
+export const MAX_COMMANDS_PER_TICK = 200;
 
-/** Everything a robot is allowed to know when it decides its turn. */
+/** Everything a robot is allowed to know: how it is and what has just happened to it. */
 export interface TurnInput {
   readonly self: RobotState;
-  readonly enemies: readonly ContactData[];
-  readonly bullets: readonly ContactData[];
+  readonly events: readonly RobotEvent[];
   /** The length of a side of the arena. It is a square centered on (0, 0). */
   readonly arenaSize: number;
 }
-
-/**
- * The only things a robot in a worker can ask the game to do. The game replays them on the
- * real robot, where the usual limits (speed, cooldown, energy) apply.
- */
-export type RobotCommand =
-  | { readonly type: 'move' | 'turn' | 'aim' | 'fire'; readonly value: number }
-  | { readonly type: 'status'; readonly text: string };
 
 export interface BrainIdentity {
   readonly className: string;
