@@ -15,6 +15,14 @@ Este arquivo não vai no pacote do aluno. Ele organiza o uso do jogo numa sequê
 | 7 | Exceções | Provoca de propósito os erros do guia (tiro com potência inválida, um `while (true)` no `run()`) e lê a mensagem. | `src/core/errors.ts` |
 | 8 | Torneio | Cada aluno exporta o `.ts`; a turma luta na arena. | arena + estatísticas finais |
 
+## Práticas prontas
+
+Cada prática tem o plano do professor, com horário e gabarito, e a folha do aluno, sem respostas.
+
+| Prática | Duração | Professor | Aluno |
+|---|---|---|---|
+| 1. Atributos e métodos | 2 h | [plano](aulas/01-atributos-e-metodos-professor.md) | [folha](aulas/01-atributos-e-metodos-aluno.md) |
+
 ## Exercícios por conceito
 
 Os exercícios usam só o que o aluno já viu. Cada um pede um robô que passa em "Salvar e validar".
