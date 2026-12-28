@@ -1270,15 +1270,28 @@ button.chip:hover {
 /* ---------- Tutorial ---------- */
 
 .path {
+  --node-now: 66px;
   display: flex;
-  align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 20px;
+}
+
+/* Equal columns: each circle, its name and the line from the previous circle share the same centre. */
+.path-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: var(--node-now) auto;
+  place-items: center;
+  row-gap: 8px;
 }
 
 .path-line {
-  flex: 1;
+  position: absolute;
+  top: calc(var(--node-now) / 2 - 3px);
+  right: 50%;
+  width: 100%;
   height: 6px;
-  border-radius: 6px;
   background: var(--ink);
 }
 
@@ -1287,6 +1300,8 @@ button.chip:hover {
 }
 
 .node {
+  position: relative;
+  z-index: 1;
   width: 52px;
   height: 52px;
   flex: none;
@@ -1309,33 +1324,19 @@ button.chip:hover {
 }
 
 .node.now {
-  width: 66px;
-  height: 66px;
+  width: var(--node-now);
+  height: var(--node-now);
   background: var(--sun);
   box-shadow: var(--shadow-lg);
   color: var(--ink);
   font-size: 28px;
 }
 
-.path-labels {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 20px;
+.path-label {
+  align-self: start;
+  padding: 0 4px;
   font: 600 13px var(--display);
   text-align: center;
-}
-
-.path-labels span {
-  flex: 1;
-}
-
-.path-labels span:first-child {
-  text-align: left;
-}
-
-.path-labels span:last-child {
-  text-align: right;
 }
 
 .step {
@@ -1570,6 +1571,29 @@ button.chip:hover {
 
   .content {
     padding: 16px;
+  }
+
+  /* Seven names do not fit side by side on a phone; the title of the step is right below. */
+  .path {
+    --node-now: 44px;
+  }
+
+  .path-label {
+    display: none;
+  }
+
+  .path-line.off {
+    background: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 6px);
+  }
+
+  .node {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+
+  .node.now {
+    font-size: 20px;
   }
 }
 
