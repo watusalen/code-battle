@@ -1364,6 +1364,8 @@ button.chip:hover {
   position: sticky;
   left: 0;
   display: inline-block;
+  /* `*` does not reach pseudo-elements. Without this the text sits 12px to the right of the caret. */
+  box-sizing: border-box;
   width: var(--gutter);
   margin-right: 8px;
   padding-right: 10px;
